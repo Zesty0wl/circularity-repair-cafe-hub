@@ -154,7 +154,6 @@
   $: finished = [...jobs]
     .filter((j) => j.status === 'completed' || j.status === 'cannot_repair' || j.status === 'returned')
     .sort((a, b) => new Date(b.completedAt ?? b.createdAt).getTime() - new Date(a.completedAt ?? a.createdAt).getTime());
-  $: fixedCount = jobs.filter((j) => j.status === 'completed').length;
 
   $: tabs = [
     { key: 'waiting' as Tab, label: 'Waiting', count: waiting.length },
@@ -305,8 +304,9 @@
       <dd class="text-2xl md:text-3xl font-bold text-slate-900">{beingRepaired.length}</dd>
     </div>
     <div class="card px-4 py-3">
-      <dt class="text-xs text-slate-500 flex items-center gap-1.5"><span class="status-dot status-dot-completed"></span> {$t('Fixed today')}</dt>
-      <dd class="text-2xl md:text-3xl font-bold text-slate-900">{fixedCount}</dd>
+      <dt class="text-xs text-slate-500 flex items-center gap-1.5"><span class="status-dot status-dot-completed"></span> {$t('Finished')}</dt>
+      <!-- The same word and count as the Finished tab below. -->
+      <dd class="text-2xl md:text-3xl font-bold text-slate-900">{finished.length}</dd>
     </div>
   </dl>
 
@@ -342,7 +342,9 @@
   <!-- ── The queue ────────────────────────────────────────────────── -->
   <section class="mt-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex gap-1 rounded-xl bg-slate-200/70 p-1 overflow-x-auto max-w-full" role="tablist">
+      <!-- Wraps onto a second line on a phone, so no tab is cut off at the edge
+           (French labels are longer). -->
+      <div class="flex flex-wrap gap-1 rounded-xl bg-slate-200/70 p-1 max-w-full" role="tablist">
         {#each tabs as tabItem}
           <button
             role="tab"

@@ -209,12 +209,12 @@
 
       {#if nextEvent}
         <div class="mt-10 inline-flex flex-col items-center gap-1 rounded-2xl bg-white/10 ring-1 ring-white/20 px-6 py-4">
-          <span class="eyebrow text-white/70">{isToday(nextEvent.date) ? $t('On today') : $t('Next session')}</span>
+          <span class="eyebrow text-white/90">{isToday(nextEvent.date) ? $t('On today') : $t('Next session')}</span>
           <span class="text-lg font-semibold">
             {isToday(nextEvent.date) ? $t('Today') : formatDateShort(nextEvent.date)}, {nextEvent.startTime.slice(0,5)}–{nextEvent.endTime.slice(0,5)}
           </span>
           {#if homeVenue}
-            <span class="flex items-start justify-center gap-1.5 text-sm text-white/75">
+            <span class="flex items-start justify-center gap-1.5 text-sm text-white/90">
               <MapPin size={15} class="shrink-0 mt-0.5" />
               <span>{homeVenue.name}</span>
             </span>
@@ -295,7 +295,7 @@
               <dt class="sr-only">{tile.label}</dt>
               <dd>
                 <span class="block font-display text-4xl md:text-5xl font-bold leading-none">{tile.value}</span>
-                <span class="mt-3 block text-sm text-white/75">{tile.label}</span>
+                <span class="mt-3 block text-sm text-white/90">{tile.label}</span>
               </dd>
             </div>
           {/each}

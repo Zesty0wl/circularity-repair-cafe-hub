@@ -368,12 +368,17 @@
     <div>
       <!-- First in the form, in the same words as the badge at the top. It
            used to be at the very bottom, worded differently. -->
-      <label class="label" for="st">{$t('Where is it up to?')}</label>
-      <select id="st" class="input" bind:value={form.status}>
+      <!-- Big labelled buttons, like the repairer's own page, instead of a
+           dropdown that hid the choices. Saved with "Save changes". -->
+      <p class="label" id="st-label">{$t('Where is it up to?')}</p>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" role="radiogroup" aria-labelledby="st-label">
         {#each ['waiting', 'in_progress', 'completed', 'cannot_repair', 'awaiting_return', 'offsite'] as st}
-          <option value={st}>{statusLabel(st)}</option>
+          <label class="flex items-center gap-2 rounded-xl px-3 py-3 cursor-pointer ring-1 transition-colors {form.status === st ? 'bg-brand-50 ring-2 ring-brand-600 font-semibold text-slate-900' : 'bg-white ring-slate-300 text-slate-800 hover:bg-slate-50'}">
+            <input type="radio" class="sr-only" name="status" value={st} bind:group={form.status} />
+            <span class="status-dot status-dot-{st}"></span> {statusLabel(st)}
+          </label>
         {/each}
-      </select>
+      </div>
     </div>
     {#if goingOffsite}
       <!-- Before an item leaves the hall, check how to reach the visitor. -->
@@ -411,12 +416,12 @@
         {#each categories as c}<option value={c.id}>{$t(c.name)}</option>{/each}
       </select>
     </div>
-    <div><label class="label" for="ft">{$t('Fault')}</label><textarea id="ft" class="input" rows="3" bind:value={form.faultDescription}></textarea></div>
+    <div><label class="label" for="ft">{$t('What is wrong')}</label><textarea id="ft" class="input" rows="3" bind:value={form.faultDescription}></textarea></div>
     <div class="grid sm:grid-cols-2 gap-3">
       <div><label class="label" for="cn">{$t('Visitor')}</label><input id="cn" class="input" bind:value={form.customerName} /></div>
       <div><label class="label" for="cc">{$t('Contact')}</label><input id="cc" class="input" bind:value={form.customerContact} /></div>
     </div>
-    <div><label class="label" for="on">{$t('Repair notes')}</label><textarea id="on" class="input" rows="3" bind:value={form.outcomeNotes}></textarea></div>
+    <div><label class="label" for="on">{$t('Notes')} <span class="font-normal text-slate-600">{$t('(the visitor sees these)')}</span></label><textarea id="on" class="input" rows="3" bind:value={form.outcomeNotes}></textarea></div>
     <div><label class="label" for="pa">{$t('Parts used')}</label><input id="pa" class="input" bind:value={form.partsUsed} /></div>
     <!-- The carbon saving, the same choices a repairer has when they finish. -->
     <div class="rounded-xl ring-1 ring-slate-200 p-4 space-y-3">

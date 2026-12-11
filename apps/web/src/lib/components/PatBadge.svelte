@@ -11,9 +11,9 @@
   export let result: string | null | undefined = null;
 
   const LABEL: Record<string, string> = {
-    pass: 'PAT passed',
-    fail: 'PAT failed',
-    not_needed: 'PAT not needed',
+    pass: 'Safety test passed',
+    fail: 'Safety test failed',
+    not_needed: 'No safety test needed',
   };
   const TONE: Record<string, string> = {
     pass: 'bg-emerald-100 text-emerald-800',
@@ -26,6 +26,6 @@
   <span class="badge {TONE[result]}"><Zap size={12} /> {$t(LABEL[result])}</span>
 {:else if needed}
   <span class="badge bg-amber-100 text-amber-900" title={$t('This is an electrical item. Record a PAT test before you mark it as fixed.')}>
-    <Zap size={12} /> {$t('PAT test needed')}
+    <Zap size={12} /> {$t('Needs a safety test')}
   </span>
 {/if}

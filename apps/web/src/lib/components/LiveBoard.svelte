@@ -210,7 +210,7 @@
         <div class="ready">
           <h2 class="col-title"><CheckCircle2 class="col-icon" /> {$t('Ready to collect')}</h2>
           {#if finished.length === 0}
-            <p class="col-empty">{$t('Finished repairs appear here.')}</p>
+            <p class="col-empty">{$t('Finished repairs show here for 45 minutes.')}</p>
           {:else}
             <ul class="ready-list">
               {#each finished.slice(0, control ? 8 : 5) as j (j.jobNumber)}
@@ -262,7 +262,9 @@
     --green: #047857;
     --green-soft: #d1fae5;
     --rose: #be123c;
-    font-size: calc(clamp(13px, 1.12vw, 46px) * var(--text-scale, 1));
+    /* Read from across a room: about 24 px on a 1080p screen, so item names
+       are about 29 px. */
+    font-size: calc(clamp(13px, 1.25vw, 46px) * var(--text-scale, 1));
     height: 100vh;
     height: 100dvh;
     display: grid;
@@ -312,7 +314,7 @@
   a.card-inner, a.row-inner, a.ready-inner { color: inherit; text-decoration: none; }
   a.card-inner:hover, a.row-inner:hover, a.ready-inner:hover { background: #f8fafc; }
 
-  .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; letter-spacing: 0.02em; }
+  .num { font-weight: 700; font-variant-numeric: tabular-nums; }
   .item { display: block; font-weight: 700; font-size: 1.2em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em; color: var(--muted); font-size: 0.9em; margin-top: 0.15em; white-space: nowrap; overflow: hidden; }
   .cat { color: color-mix(in srgb, var(--c) 65%, black); background: color-mix(in srgb, var(--c) 13%, white); padding: 0 0.4em; border-radius: 0.3em; font-weight: 600; }

@@ -424,7 +424,7 @@
           <p class="mt-3 text-slate-700">{$t('Start the session when the doors open. Visitors can check in, and repairers see the queue.')}</p>
           <div class="mt-4 flex flex-wrap gap-2">
             <button class="btn-primary" disabled={busy} on:click={() => (starting = todayPlanned)}><Play size={18} /> {$t('Start the session')}</button>
-            <button class="btn-secondary" on:click={() => (showScreenLink = true)}><Tv size={18} /> {$t('Show on a screen')}</button>
+            <button class="btn-secondary" on:click={() => (showScreenLink = true)}><Tv size={18} /> {$t('Put the waiting-room screen on a TV')}</button>
           </div>
         </section>
       {:else if nextPlanned}
@@ -540,7 +540,7 @@
         <dl class="mt-3 grid grid-cols-2 gap-3">
           <div><dt class="text-xs text-slate-500">{$t('Repairs')}</dt><dd class="text-xl font-bold">{data.stats.totalRepairs}</dd></div>
           <div><dt class="text-xs text-slate-500">{$t('Sessions')}</dt><dd class="text-xl font-bold">{data.stats.totalEvents}</dd></div>
-          <div><dt class="text-xs text-slate-500">{$t('CO₂ saved')}</dt><dd class="text-xl font-bold">{Math.round(Number(data.stats.totalSavingsKg))}<span class="text-sm font-medium"> kg</span></dd></div>
+          <div><dt class="text-xs text-slate-500">{$t('CO₂ saved')}</dt><dd class="text-xl font-bold">{Math.round(Number(data.stats.totalSavingsKg)).toLocaleString(dateLocale())}<span class="text-sm font-medium"> kg</span></dd></div>
           <div><dt class="text-xs text-slate-500">{$t('Volunteers')}</dt><dd class="text-xl font-bold">{data.stats.activeRepairers}</dd></div>
         </dl>
         <a href="/admin/stats" class="mt-3 inline-block text-sm text-brand-700 hover:underline">{$t('All the statistics')}</a>

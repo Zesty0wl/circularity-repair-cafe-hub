@@ -102,7 +102,7 @@
   {#if notFound}
     <div class="message">
       <p class="big">{$t("This screen's link no longer works")}</p>
-      <p>{$t('An admin can find the current link on the waiting-room screen page, under "Show on a screen".')}</p>
+      <p>{$t('An admin can find the current link on the waiting-room screen page, under "Put this on a TV".')}</p>
     </div>
   {:else}
     <LiveBoard {data} mode="display" {fresh} {textScale} />

@@ -6,7 +6,7 @@
   //   Waiting-room view   exactly what the screen in the waiting area shows,
   //                       for when this laptop is the screen.
   //
-  // For a screen that stays up all day, "Show on a screen" gives a private
+  // For a screen that stays up all day, "Put this on a TV" gives a private
   // link that needs nobody signed in on it (/display/<token>). That is better
   // than leaving an admin signed in where anyone can walk up to it.
   //
@@ -160,11 +160,11 @@
         {#if lastError}<span class="bar-error">{$t('Could not refresh')}</span>{/if}
         <a href="/repairer/checkin" class="bar-btn"><UserPlus size={18} /> <span class="hide-sm">{$t('Check in')}</span></a>
         <button class="bar-btn" on:click={toggleSound} title={soundOn ? $t('Chime is on for new check-ins') : $t('Play a chime when someone checks in')}>
-          {#if soundOn}<Bell size={18} />{:else}<BellOff size={18} />{/if}
+          {#if soundOn}<Bell size={18} /> <span class="hide-sm">{$t('Chime on')}</span>{:else}<BellOff size={18} /> <span class="hide-sm">{$t('Chime off')}</span>{/if}
         </button>
-        <button class="bar-btn" on:click={() => (showScreenLink = true)}><Tv size={18} /> <span class="hide-sm">{$t('Show on a screen')}</span></button>
+        <button class="bar-btn" on:click={() => (showScreenLink = true)}><Tv size={18} /> <span class="hide-sm">{$t('Put this on a TV')}</span></button>
         <button class="bar-btn" on:click={toggleFullscreen} title={fullscreen ? $t('Leave full screen') : $t('Full screen')}>
-          {#if fullscreen}<Minimize2 size={18} />{:else}<Maximize2 size={18} />{/if}
+          {#if fullscreen}<Minimize2 size={18} /> <span class="hide-sm">{$t('Leave full screen')}</span>{:else}<Maximize2 size={18} /> <span class="hide-sm">{$t('Full screen')}</span>{/if}
         </button>
       </header>
     {/if}

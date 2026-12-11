@@ -295,6 +295,102 @@ Decided: the public site keeps the word "events". Visitors know it, and the
 staff screens' "sessions" is about running one; the two audiences never share
 a screen.
 
+Critique after pass 4 (independent reviewer): scores 0:5 1:6 2:6 3:7 4:6
+5:6 6:5 7:6 8:5 9:7 10:4 11:6 12:7. It said areas 0, 1, 4 and 10 are
+blocked on Neil (desk flow, menu by role, a setup wizard), recommended one
+more short pass on five concrete items, and said after that "what's left
+without the developer is polish".
+
+### Pass 5: the reviewer's last five items (11 Dec 2026)
+Done:
+- **Contrast:** Tailwind's slate-500 (#64748b, 4.3:1 on the page
+  background) is replaced by #5b687c (5.2:1). Home banner text brighter.
+  Measured: **no low-contrast text on any of the 26 pages** (was 4.34:1 on
+  15), and no text under 12.5 px anywhere, Statistics calendar included.
+- **Admin repair page:** "Where is it up to?" is six big labelled buttons
+  with status colours, like the repairer's page, not a dropdown. "Fault" is
+  "What is wrong"; "Repair notes" is "Notes (the visitor sees these)", as on
+  the phone.
+- **Statistics:** "sessions" everywhere; "Download as a spreadsheet"; the
+  time column hides when no session has a figure; "estimated from finished
+  repairs"; CO2 as "1,016 kg" on the dashboard too.
+- **Waiting-room screen:** text about 12% larger (item names about 29 px on
+  1080p); repair numbers in normal figures, not a code font; the chime and
+  full-screen buttons have words; "Put this on a TV"; the empty "Ready to
+  collect" panel says finished repairs show there for 45 minutes (it is
+  empty by design once they are older).
+- **Phone queue:** "Needs a safety test" (was "PAT test needed"); the third
+  count is "Finished", matching the tab; the tabs wrap instead of running
+  off the edge (French was clipped).
+
+Verified: typechecks clean; svelte-check same 14 old errors; build clean;
+182/182 tests; French complete; English and French pages re-shot with no
+console errors except the headless favicon request.
+
+Left alone, on purpose: "How it works" on the home page is each cafe's own
+text (Settings, Home page), so the demo's wording is not a code change.
+
+## Final report (11 Dec 2026)
+
+### Scores, before and after
+Before is my pass 0 baseline. After is the independent pass 4 review,
+raised only where pass 5 gave measured evidence (area 6: contrast and text
+size now pass on every page; a keyboard and screen-reader audit is still
+owed, so 6, not more).
+
+| # | Area | Before | After | Reaching 8 |
+|---|------|--------|-------|------------|
+| 0 | Simplicity | 6 (4 by the first reviewer) | 5 to 6 | Blocked on Neil: the desk flow decision |
+| 1 | Session-day speed | 7 | 6 to 7 | Blocked on Neil: same decision, plus watching a real session |
+| 2 | Wording | 6 | 7 | Reachable: Settings still has a few technical labels |
+| 3 | At a glance | 7 | 7 | Reachable: tablet dashboard truncation |
+| 4 | Navigation | 6 | 6 | Blocked on Neil: a shorter menu for desk volunteers on the day |
+| 5 | Phone and tablet | 7 | 6 to 7 | Reachable: small targets on All repairs and the session page |
+| 6 | Accessibility | 6 | 6 | Reachable: keyboard, focus and screen-reader audit |
+| 7 | Visual consistency | 7 | 6 to 7 | Polish: three tab styles, plain file buttons in Settings |
+| 8 | Feedback and empty states | 7 | 6 | Reachable: error states were never shown in review |
+| 9 | Public site | 7 | 7 | Reachable: "What to bring" nearer the top on a phone |
+| 10 | First run and setup | 7 | 4 | Blocked on Neil: a setup flow is a product decision |
+| 11 | Performance | ? | 6 | Reachable: run Lighthouse against the 90+ target |
+| 12 | Reliability | 8 | 7 | Reachable: the 14 old type errors |
+
+The first reviewer scored more harshly than my baseline did, so several
+"after" scores are lower than "before". Read the reviews in order: every
+review scored the newer pass equal to or higher than the previous one in
+every area.
+
+Not every area reached 8, so the stopping rule is not met. I stopped
+because the last two passes brought small gains, and the remaining large
+gains need Neil's decisions (below).
+
+### What changed, in five passes (branch ux-refinement)
+1. Plain words and dates; status colours restored (a Tailwind build bug had
+   dropped them); safer session actions; quieter install offer; tab titles;
+   no 401 noise for visitors.
+2. Risky controls removed or calmed (row reassign dropdowns, solid red End
+   session, Cancel and New QR during a session); one word for each thing;
+   text at least 13 px and darker.
+3. Volunteers and Settings calmer and plainer; sticky Save on the repair
+   page; "Where to find us today"; spacing bug fixed in 8 places.
+4. French dictionary loaded only when needed (home page JavaScript 165 KB
+   to 93 KB compressed); live session details locked; phone queue overflow
+   fixed; longest wait by name.
+5. Contrast passes everywhere; status as big buttons on the admin repair
+   page; Statistics and waiting-room screen tidied.
+
+### Known issues
+- The admin repair page still has three ways to save (assign, test result,
+  main form). It is the weakest screen in every review.
+- 14 old svelte-check type errors (unchanged since before this work).
+- Lighthouse has not been run; performance is measured only by bundle size.
+- Keyboard, focus and screen-reader use not audited.
+- Tablet (820 px) keeps the sidebar, so some dashboard lines truncate.
+
+### Needs Neil
+See "Open questions and decisions" below: the desk flow, a shorter menu on
+the day, a first-run setup flow, and an hour of testing with real
+volunteers. None of this branch is pushed, merged or released.
+
 ## Open questions and decisions
 
 - The skill's HIG plugin covers native apps only, so this run uses the

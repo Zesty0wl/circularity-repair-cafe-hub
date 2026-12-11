@@ -11,6 +11,10 @@ export default {
   theme: {
     extend: {
       colors: {
+        // One step darker than Tailwind's slate-500 (#64748b), which is only
+        // 4.3:1 on the pale grey page background and fails WCAG AA. This is
+        // 5.2:1 there and 5.7:1 on white. Hints and secondary text use it.
+        slate: { 500: '#5b687c' },
         // The `brand` scale is driven by CSS custom properties so each cafe can
         // override its primary colour at runtime (see src/lib/brand.ts). The
         // defaults baked into app.css are the Circularity teal scale.

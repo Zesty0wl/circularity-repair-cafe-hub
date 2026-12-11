@@ -163,6 +163,9 @@
       exportError = err?.message ?? tNow('The export could not be downloaded. Please try again.');
     }
   }
+  // Hide the time column when no session has a figure, rather than a column
+  // of dashes.
+  $: anyAvgTime = events.some((e: any) => e.avgDurationMin > 0);
 </script>
 
 <svelte:head><title>{$t('Statistics')}</title></svelte:head>
@@ -171,7 +174,7 @@
   <h1 class="text-2xl font-bold">{$t('Statistics')}</h1>
   <div class="flex flex-wrap gap-2">
     <a href="/admin/history" class="btn-ghost">{$t('Add past sessions')}</a>
-    <button class="btn-secondary" on:click={exportCsv}>{$t('Export raw data (CSV)')}</button>
+    <button class="btn-secondary" on:click={exportCsv}>{$t('Download as a spreadsheet')}</button>
   </div>
   {#if exportError}<p class="text-sm text-rose-700">{exportError}</p>{/if}
 </div>
@@ -228,7 +231,7 @@
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Leaf size={14} /> {$t('CO₂ saved')}</div>
       <p class="text-2xl font-bold mt-1">{Math.round(overview.environmentalSavingKg).toLocaleString(dateLocale())}<span class="text-sm font-normal text-slate-500"> kg</span></p>
-      <p class="text-xs text-slate-500 mt-0.5">{$t('est. from completed jobs')}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('estimated from finished repairs')}</p>
     </div>
   </div>
 {/if}
@@ -237,18 +240,18 @@
 <div class="card p-4 mt-4 overflow-x-auto">
   <div class="flex items-baseline justify-between mb-3">
     <h2 class="text-lg font-semibold">{$t('Activity in the last 12 months')}</h2>
-    <p class="text-xs text-slate-500">{$t('{n} days with events', { n: heatmap.length })}</p>
+    <p class="text-xs text-slate-500">{heatmap.length === 1 ? $t('1 session') : $t('{n} sessions', { n: heatmap.length })}</p>
   </div>
   <div class="inline-block min-w-full">
     <!-- Month labels -->
-    <div class="flex pl-7 mb-1 text-[10px] text-slate-500 select-none">
+    <div class="flex pl-7 mb-1 text-xs text-slate-600 select-none">
       {#each weeks as w}
         <div class="w-3 mr-[2px] text-left">{w.monthLabel ?? ''}</div>
       {/each}
     </div>
     <div class="flex">
       <!-- Day-of-week labels (Mon, Wed, Fri) -->
-      <div class="flex flex-col mr-1 text-[10px] text-slate-500 select-none" style="gap: 2px;">
+      <div class="flex flex-col mr-1 text-xs text-slate-600 select-none" style="gap: 2px;">
         {#each ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] as d, i}
           <div class="h-3 leading-3">{i % 2 === 0 ? $t(d) : ''}</div>
         {/each}
@@ -265,7 +268,7 @@
                   title={c.day
                     ? $t('{date}: {events}, {repairs} ({fixed} fixed)', {
                         date: prettyDate(c.day.day),
-                        events: c.day.events === 1 ? $t('{n} event', { n: c.day.events }) : $t('{n} events', { n: c.day.events }),
+                        events: c.day.events === 1 ? $t('1 session') : $t('{n} sessions', { n: c.day.events }),
                         repairs: c.day.repairs === 1 ? $t('{n} repair', { n: c.day.repairs }) : $t('{n} repairs', { n: c.day.repairs }),
                         fixed: c.day.completed,
                       })
@@ -278,7 +281,7 @@
       </div>
     </div>
     <!-- Legend -->
-    <div class="flex items-center gap-2 mt-3 text-[11px] text-slate-500">
+    <div class="flex items-center gap-2 mt-3 text-xs text-slate-600">
       <span>{$t('Less')}</span>
       {#each BUCKET_CLASS as cls}
         <div class="w-3 h-3 rounded-[2px] {cls}"></div>
@@ -293,7 +296,7 @@
 <section class="mt-6">
   <div class="flex items-baseline justify-between mb-2">
     <h2 class="text-lg font-semibold">{$t('Sessions ({range})', { range: $t(RANGE_LABELS[range]).toLowerCase() })}</h2>
-    <p class="text-xs text-slate-500">{events.length === 1 ? $t('{n} event', { n: events.length }) : $t('{n} events', { n: events.length })}</p>
+    <p class="text-xs text-slate-500">{events.length === 1 ? $t('1 session') : $t('{n} sessions', { n: events.length })}</p>
   </div>
   {#if events.length === 0}
     <div class="card p-6 text-center text-sm text-slate-500">{$t('No events in this period.')}</div>
@@ -308,7 +311,7 @@
             <th class="px-3 py-2 text-right">{$t('Items')}</th>
             <th class="px-3 py-2 text-right">{$t('Fixed')}</th>
             <th class="px-3 py-2 text-right">{$t('Volunteers')}</th>
-            <th class="px-3 py-2 text-right">{$t('Avg time')}</th>
+            {#if anyAvgTime}<th class="px-3 py-2 text-right">{$t('Typical time')}</th>{/if}
             <th class="px-3 py-2"></th>
           </tr>
         </thead>
@@ -321,7 +324,7 @@
               <td class="px-3 py-2 text-right">{e.repairCount}</td>
               <td class="px-3 py-2 text-right text-emerald-700 font-medium">{e.completedCount}</td>
               <td class="px-3 py-2 text-right">{e.repairerCount}</td>
-              <td class="px-3 py-2 text-right text-slate-600">{fmtDuration(e.avgDurationMin)}</td>
+              {#if anyAvgTime}<td class="px-3 py-2 text-right text-slate-600">{fmtDuration(e.avgDurationMin)}</td>{/if}
               <td class="px-3 py-2 text-right">
                 <a class="btn-ghost btn-sm whitespace-nowrap" href={`/admin/stats/events/${e.id}`}>{$t('Details')}</a>
               </td>

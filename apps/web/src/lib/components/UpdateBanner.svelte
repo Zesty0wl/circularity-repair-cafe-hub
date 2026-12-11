@@ -63,18 +63,16 @@
       <p class="mt-1 text-brand-800">
         {$t('Updating takes a few minutes and the site stays up the whole time. It is still best done the day before a session, so you can check everything afterwards.')}
       </p>
-      <p class="mt-2">
-        <a
-          class="font-medium text-brand-800 underline underline-offset-2 hover:no-underline"
-          href="/admin/settings?tab=about">{$t('How to update')}</a
+      <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <a class="btn-primary btn-sm" href="/admin/settings?tab=about#updating">{$t('How to update')}</a>
+        <span class="text-brand-700"
+          >{$t('or read the')}{' '}<a
+            class="font-medium text-brand-800 underline underline-offset-2 hover:no-underline"
+            href="https://github.com/Zesty0wl/circularity-repair-cafe-hub/blob/main/CHANGELOG.md"
+            target="_blank"
+            rel="noopener">{$t('list of changes')}</a
+          >.</span
         >
-        <span class="text-brand-700">{' '}{$t('or read the')}{' '}</span>
-        <a
-          class="font-medium text-brand-800 underline underline-offset-2 hover:no-underline"
-          href="https://github.com/Zesty0wl/circularity-repair-cafe-hub/blob/main/CHANGELOG.md"
-          target="_blank"
-          rel="noopener">{$t('list of changes')}</a
-        >.
       </p>
     </div>
     <button

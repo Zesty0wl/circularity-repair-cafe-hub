@@ -299,9 +299,17 @@
   async function loadGallery() {
     gallery = await api<ManagedPhoto[]>('/api/admin/gallery');
   }
+  // Other pages can open a tab directly, for example the update banner's
+  // "How to update" opens /admin/settings?tab=about#updating.
+  const TABS: Tab[] = ['profile', 'home', 'linux', 'gallery', 'local', 'preferences', 'seo', 'gdpr', 'telemetry', 'backup', 'about'];
   onMount(async () => {
+    const asked = new URLSearchParams(window.location.search).get('tab') as Tab | null;
+    if (asked && TABS.includes(asked)) tab = asked;
     await load();
     await loadGallery();
+    if (window.location.hash) {
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: 'start' });
+    }
   });
 
   // What the Google review setting gives: a link, or a problem to show.
@@ -1409,7 +1417,7 @@
       <p>{$t('Released under the MIT licence.')}</p>
     </div>
 
-    <div class="card p-6 mt-4 max-w-2xl text-sm space-y-3">
+    <div id="updating" class="card p-6 mt-4 max-w-2xl text-sm space-y-3 scroll-mt-20">
       <h2 class="font-semibold text-base">{$t('Updating')}</h2>
       <p class="text-slate-700">
         {$t('This hub runs on Cloudflare, so there is no machine to log in to. On the computer you set it up from, open a terminal in the project folder and run:')}

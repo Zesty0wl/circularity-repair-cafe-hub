@@ -163,6 +163,15 @@ describe('what the welcome desk can do at today’s session', () => {
     expect(both.status).toBe(200);
   });
 
+  it('sees today’s pre-registered items and checks them in', async () => {
+    // Pre-registration is switched off on a new hub, so these answer 404 (not
+    // 403): the desk is let through to them.
+    const today = await call('/api/repairer/pre-registrations-today', { token: people.desk.token });
+    expect([200, 404]).toContain(today.status);
+    const arrive = await call('/api/repairer/pre-registrations/00000000-0000-4000-8000-000000000000/check-in', { method: 'POST', token: people.desk.token, json: {} });
+    expect(arrive.status).not.toBe(403);
+  });
+
   it('gets the link for the waiting-room screen', async () => {
     const res = await call('/api/repairer/display-link', { token: people.desk.token });
     expect(res.status).toBe(200);
@@ -196,6 +205,7 @@ describe('what the welcome desk cannot do', () => {
 
   it('cannot reach pre-registrations or session photos, when it does not repair', async () => {
     expect((await call('/api/repairer/pre-registrations', { token: people.desk.token })).status).toBe(403);
+    expect((await call('/api/repairer/pre-registrations/00000000-0000-4000-8000-000000000000', { token: people.desk.token })).status).toBe(403);
     expect((await call('/api/event-gallery/events', { token: people.desk.token })).status).toBe(403);
   });
 });

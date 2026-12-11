@@ -322,8 +322,20 @@ export async function preRegistrationPublicRoutes(app: App): Promise<void> {
   });
 }
 
+// The welcome desk checks visitors in, pre-registered ones included, so a
+// desk volunteer who does not repair can use these two. Everything else here
+// (looking into items before a session, claiming them) is for repairers.
+const DESK_PATHS = [/^\/api\/repairer\/pre-registrations-today(?:\?|$)/, /^\/api\/repairer\/pre-registrations\/[^/]+\/check-in(?:\?|$)/];
+
 export async function preRegistrationStaffRoutes(app: App): Promise<void> {
-  app.addHook('preHandler', app.requireRole('super_admin', 'admin', 'repairer'));
+  const staff = app.requireRole('super_admin', 'admin', 'repairer', 'desk');
+  app.addHook('preHandler', async (request, reply) => {
+    await staff(request, reply);
+    if (reply.sent) return;
+    if (request.auth?.role === 'desk' && !DESK_PATHS.some((p) => p.test(request.url))) {
+      reply.code(403).send({ error: 'Insufficient permissions', code: 'auth/forbidden' });
+    }
+  });
 
   async function load(id: string) {
     if (!UUID.test(id)) return null;

@@ -129,8 +129,8 @@ export function groupActivity(rows: any[], windowMinutes = 30): ActivityGroup[] 
   }
   return groups.map(({ a, count, who, rest, key }) => {
     if (count === 1) return { a, count, who, rest };
-    if (key === 'photos') return { a, count, who, rest: tNow('added or changed session photos ({n} changes)', { n: count }) };
-    if (key === 'gallery') return { a, count, who, rest: tNow('updated the photo gallery ({n} changes)', { n: count }) };
+    if (key === 'photos') return { a, count, who, rest: tNow('made {n} changes to the session photos', { n: count }) };
+    if (key === 'gallery') return { a, count, who, rest: tNow('made {n} changes to the photo gallery', { n: count }) };
     return { a, count, who, rest: tNow('{what} ({n} times)', { what: rest, n: count }) };
   });
 }

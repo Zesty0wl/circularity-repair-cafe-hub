@@ -5,7 +5,7 @@
 // `t` is a store, so components stay reactive to a language change: `$t('…')`.
 // In plain code (not a component) use `tNow('…')`.
 import { derived, get, writable } from 'svelte/store';
-import { DEFAULT_LOCALE, dateLocale as dateLocaleFor, isLocale, translate, type Locale } from '@circularity/shared';
+import { DEFAULT_LOCALE, dateLocale as dateLocaleFor, hasDictionary, isLocale, registerDictionary, translate, type Locale } from '@circularity/shared';
 
 export { DEFAULT_LOCALE, LOCALES, isLocale, type Locale } from '@circularity/shared';
 
@@ -38,4 +38,18 @@ export function tNow(source: string, vars?: Record<string, string | number>, con
  */
 export function dateLocale(): string {
   return dateLocaleFor(get(localeStore));
+}
+
+/**
+ * Load a language's dictionary before the page draws in it. English needs
+ * none, so English visitors never download the French words (about 95 KB
+ * compressed). The root layout's load calls this, on the server and in the
+ * browser, so the first paint is already in the right language.
+ */
+export async function loadDictionary(l: Locale | null | undefined): Promise<void> {
+  if (!l || hasDictionary(l)) return;
+  if (l === 'fr') {
+    const { fr } = await import('@circularity/shared/i18n/fr');
+    registerDictionary('fr', fr);
+  }
 }

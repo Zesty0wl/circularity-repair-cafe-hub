@@ -1,5 +1,6 @@
 import type { App } from '../lib/router.js';
 import { SHARE_CARD_STYLES, dateLocale, translate, type Locale, type ShareCardStyle } from '@circularity/shared';
+import '../lib/i18n.js'; // loads the French dictionary for translate()
 import { env } from '../env.js';
 import { db } from '../db/index.js';
 import { cafes, events, skillCategories, users, venues } from '../db/schema.js';

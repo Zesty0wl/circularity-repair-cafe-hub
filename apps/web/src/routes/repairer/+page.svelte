@@ -321,13 +321,15 @@
   {#if mine.length}
     <section class="mt-6">
       <h2 class="text-lg font-semibold mb-2">{$t('You are working on')}</h2>
-      <div class="grid md:grid-cols-2 gap-3">
+      <!-- minmax(0, 1fr): a plain grid column grows to fit its longest line,
+           which pushed this card past the edge of a phone screen. -->
+      <div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-3">
         {#each mine as j (j.id)}
-          <a href={`/repairer/job/${j.id}`} class="card-link p-4 ring-2 ring-blue-200 flex items-center gap-4">
+          <a href={`/repairer/job/${j.id}`} class="card-link p-4 ring-2 ring-blue-200 flex items-center gap-3 min-w-0">
             <span class="h-11 w-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"><Wrench size={20} /></span>
             <div class="min-w-0 flex-1">
               <p class="font-semibold text-slate-900 truncate">{j.itemDescription}</p>
-              <p class="text-sm text-slate-600 truncate">{j.jobNumber}{#if j.customerName}{' · '}{firstName(j.customerName)}{/if} · {$t('started {ago}', { ago: formatAgo(minutesBetween(j.acceptedAt ?? j.createdAt, now)) })}</p>
+              <p class="text-sm text-slate-600">{j.jobNumber}{#if j.customerName}{' · '}{firstName(j.customerName)}{/if} · {$t('started {ago}', { ago: formatAgo(minutesBetween(j.acceptedAt ?? j.createdAt, now)) })}</p>
               {#if j.needsPat || j.patResult}<p class="mt-1"><PatBadge needed={j.needsPat} result={j.patResult} /></p>{/if}
             </div>
             <span class="text-sm font-semibold text-brand-700 flex items-center gap-1 shrink-0">{$t('Carry on')} <ChevronRight size={16} /></span>

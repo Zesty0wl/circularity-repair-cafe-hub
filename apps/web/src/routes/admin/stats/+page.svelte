@@ -3,6 +3,7 @@
   import { api, download } from '$lib/api';
   import { CalendarDays, Wrench, Users, Leaf, Clock, CheckCircle2 } from 'lucide-svelte';
   import { t, tNow, dateLocale, currentLocale } from '$lib/i18n';
+  import { dayDate } from '$lib/dates';
 
   // English keeps the browser's own date format, as before. Other languages
   // use their own format.
@@ -216,14 +217,17 @@
       <p class="text-2xl font-bold mt-1">{overview.repairerCount}</p>
       <p class="text-xs text-slate-500 mt-0.5">{$t('took on a repair')}</p>
     </div>
+    <!-- Hidden until there is a figure, rather than showing "-". -->
+    {#if overview.avgDurationMin > 0}
     <div class="card p-4">
-      <div class="flex items-center gap-2 text-slate-500 text-xs"><Clock size={14} /> {$t('Avg repair time')}</div>
+      <div class="flex items-center gap-2 text-slate-500 text-xs"><Clock size={14} /> {$t('Typical repair time')}</div>
       <p class="text-2xl font-bold mt-1">{fmtDuration(overview.avgDurationMin)}</p>
-      <p class="text-xs text-slate-500 mt-0.5">{$t('from accept to done')}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('from starting it to finishing')}</p>
     </div>
+    {/if}
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Leaf size={14} /> {$t('CO₂ saved')}</div>
-      <p class="text-2xl font-bold mt-1">{overview.environmentalSavingKg.toFixed(1)}<span class="text-sm font-normal text-slate-500"> kg</span></p>
+      <p class="text-2xl font-bold mt-1">{Math.round(overview.environmentalSavingKg).toLocaleString(dateLocale())}<span class="text-sm font-normal text-slate-500"> kg</span></p>
       <p class="text-xs text-slate-500 mt-0.5">{$t('est. from completed jobs')}</p>
     </div>
   </div>
@@ -299,7 +303,7 @@
         <thead class="bg-slate-50 text-left text-slate-600">
           <tr>
             <th class="px-3 py-2">{$t('Date')}</th>
-            <th class="px-3 py-2">{$t('Event')}</th>
+            <th class="px-3 py-2">{$t('Session')}</th>
             <th class="px-3 py-2">{$t('Venue')}</th>
             <th class="px-3 py-2 text-right">{$t('Items')}</th>
             <th class="px-3 py-2 text-right">{$t('Fixed')}</th>
@@ -311,7 +315,7 @@
         <tbody class="divide-y divide-slate-100">
           {#each events as e}
             <tr>
-              <td class="px-3 py-2 text-slate-600 whitespace-nowrap">{e.date}</td>
+              <td class="px-3 py-2 text-slate-600 whitespace-nowrap">{dayDate(e.date, { year: true })}</td>
               <td class="px-3 py-2 font-medium text-slate-900">{e.name}</td>
               <td class="px-3 py-2 text-slate-600">{e.venueName}</td>
               <td class="px-3 py-2 text-right">{e.repairCount}</td>

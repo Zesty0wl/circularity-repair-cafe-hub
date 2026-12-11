@@ -19,6 +19,7 @@
 //  same way the section cards in ogImage.ts are.
 // =============================================================================
 import { translate, type Locale, type ShareCardStyle } from '@circularity/shared';
+import '../lib/i18n.js'; // loads the French dictionary for translate()
 import { sha256Hex } from '../lib/crypto.js';
 import { sniffImage, MIME_FOR } from '../lib/images.js';
 import { dataUrl, svgToPng } from '../lib/render.js';

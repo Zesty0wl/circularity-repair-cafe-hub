@@ -10,7 +10,7 @@
   import Icon from '@iconify/svelte';
   import { categoryIcon } from '$lib/categoryIcon';
   import { loadPreRegistration } from '$lib/preRegistration';
-  import { t, tNow } from '$lib/i18n';
+  import { loadDictionary, locale, t, tNow } from '$lib/i18n';
   import { translate } from '@circularity/shared';
 
   $: token = $page.params.token;
@@ -218,9 +218,16 @@
    * names, so a type also belongs to the category with the French name.
    */
   $: selectedCategoryName = info?.categories.find((c) => c.id === itemCategoryId)?.name ?? null;
+  // The French words are loaded only when the page is in French. A French
+  // hub shown in English still has French category names, so fetch them when
+  // the category tapped matches no English name.
+  let frenchReady = false;
+  $: if (selectedCategoryName && !frenchReady && !allTypes.some((t) => t.category === selectedCategoryName)) {
+    loadDictionary('fr').then(() => (frenchReady = true));
+  }
   $: itemTypes = selectedCategoryName
     ? allTypes.filter(
-        (t) => t.category === selectedCategoryName || translate('fr', t.category) === selectedCategoryName,
+        (t) => t.category === selectedCategoryName || ((frenchReady || $locale === 'fr') && translate('fr', t.category) === selectedCategoryName),
       )
     : [];
   // Changing the category makes the old choice meaningless.

@@ -1,8 +1,10 @@
 // Choosing a language and translating text. The website and the Worker share
 // this code, so it is tested once, here.
 import { describe, expect, it } from 'vitest';
-import { pickLocale, translate } from '../../../packages/shared/src/i18n/index.js';
+import { pickLocale, registerDictionary, translate } from '../../../packages/shared/src/i18n/index.js';
 import { fr } from '../../../packages/shared/src/i18n/fr.js';
+
+registerDictionary('fr', fr);
 
 describe('pickLocale', () => {
   it('lets a forced setting win over the browser', () => {

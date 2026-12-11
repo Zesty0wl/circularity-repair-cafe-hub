@@ -3125,4 +3125,12 @@ export const fr: Record<string, string> = {
   'Choose a result first.': 'Choisissez d’abord un résultat.',
   'Shown under the big heading on your home page. For more text, use the Home page tab.': 'Affiché sous le grand titre de votre page d’accueil. Pour plus de texte, utilisez l’onglet Page d’accueil.',
   'None yet': 'Aucune pour l’instant',
+  'Longest wait now:': 'Attente la plus longue :',
+  'Typical repair time': 'Durée habituelle d’une réparation',
+  'from starting it to finishing': 'du début à la fin',
+  'made {n} changes to the session photos': 'a fait {n} modifications aux photos de la séance',
+  'made {n} changes to the photo gallery': 'a fait {n} modifications à la galerie photo',
+  '{repairer} started work on it {time}': '{repairer} a commencé à y travailler {time}',
+  'Locked while the session is running.': 'Verrouillé pendant la séance.',
+  'Change the details': 'Modifier les informations',
 };

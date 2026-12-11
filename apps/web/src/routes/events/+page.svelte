@@ -6,7 +6,6 @@
   import SiteFooter from '$lib/components/SiteFooter.svelte';
   import PageHeader from '$lib/components/PageHeader.svelte';
   import NextSessionCta from '$lib/components/NextSessionCta.svelte';
-  import AddToCalendar from '$lib/components/AddToCalendar.svelte';
   import { Clock, MapPin, CalendarDays, CalendarX2, History, ChevronRight, Camera, Laptop } from 'lucide-svelte';
   import { t, dateLocale } from '$lib/i18n';
   import type { PageData } from './$types';
@@ -118,12 +117,12 @@
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {#each upcoming as evt, i}
           {@const p = dateParts(evt.date)}
-          <!-- The card is the container; the title link stretches over the
-               whole card, so the row is one tap target and the calendar
-               button beside it stays a separate control. -->
+          <!-- The title link stretches over the whole card, so the row is one
+               big tap target. "Add to calendar" is on the session's own page:
+               a small icon button here was hard to hit and unlabelled. -->
           <div class="card group relative flex h-full items-center gap-4 overflow-hidden p-4 transition-shadow hover:ring-brand-400">
             {#if i === 0}
-              <span class="absolute top-0 right-0 rounded-tr-2xl rounded-bl-xl bg-accent-600 px-2.5 py-1 text-xs] font-bold uppercase tracking-wide text-white">{isToday(evt.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
+              <span class="absolute top-0 right-0 rounded-tr-2xl rounded-bl-xl bg-accent-600 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-white">{isToday(evt.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
             {/if}
             <!-- Date tile, flat and in one colour so a column of them reads
                  as a set (the home page tiles use the same treatment). -->
@@ -156,11 +155,6 @@
                 </p>
               {/if}
             </div>
-            <AddToCalendar
-              event={evt}
-              variant="compact"
-              class="relative z-10 shrink-0 !bg-brand-50 !text-brand-700 !ring-brand-200 hover:!bg-brand-100"
-            />
             <ChevronRight size={18} class="shrink-0 text-slate-500 transition-colors group-hover:text-brand-600" />
           </div>
         {/each}

@@ -83,8 +83,10 @@
   .btn {
     @apply inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand-500 disabled:opacity-50 disabled:cursor-not-allowed;
   }
+  /* A main button that cannot be used yet is plain grey. Faded brand colour
+     looked like a button that had broken. */
   .btn-primary {
-    @apply btn bg-accent-600 text-white hover:bg-accent-700;
+    @apply btn bg-accent-600 text-white hover:bg-accent-700 disabled:bg-slate-200 disabled:text-slate-600 disabled:opacity-100;
   }
   .btn-secondary {
     @apply btn bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50;
@@ -115,7 +117,7 @@
     @apply px-2.5 py-1 text-xs gap-1 rounded-lg font-medium;
   }
   .input {
-    @apply block w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:ring-brand-500 focus:outline-none focus:ring-1;
+    @apply block w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-base shadow-sm focus:border-brand-500 focus:ring-brand-500 focus:outline-none focus:ring-1 disabled:bg-slate-100 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed;
   }
   .label {
     @apply block text-sm font-medium text-slate-700 mb-1;

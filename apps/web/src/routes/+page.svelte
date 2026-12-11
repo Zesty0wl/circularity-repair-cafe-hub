@@ -6,7 +6,6 @@
   import SectionHeading from '$lib/components/SectionHeading.svelte';
   import VolunteerCard from '$lib/components/VolunteerCard.svelte';
   import NextSessionCta from '$lib/components/NextSessionCta.svelte';
-  import AddToCalendar from '$lib/components/AddToCalendar.svelte';
   import PhotoGrid from '$lib/components/PhotoGrid.svelte';
   import LocalCafeMap from '$lib/components/LocalCafeMap.svelte';
   import { formatDistance, repairCafeOrgUrl, type LocalCafe } from '$lib/localCafes';
@@ -346,11 +345,8 @@
               {#if i === 0}
                 <span class="absolute top-2 right-2 z-10 rounded-full bg-accent-600 text-white text-xs font-bold uppercase tracking-wide px-2 py-0.5">{isToday(e.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
               {/if}
-              <div class="absolute top-2 left-2 z-10">
-                <!-- Dark, so it reads on the lead tile's solid strip and on
-                     the tinted strips of the tiles that follow it. -->
-                <AddToCalendar event={e} variant="compact" class="!bg-brand-800/90 !text-white !ring-white/20 hover:!bg-brand-800" />
-              </div>
+              <!-- No small calendar icon here: the whole tile opens the date,
+                   and its page has a labelled "Add to calendar" button. -->
               <!-- Each date opens its own event page, with the details for that day. -->
               <a href={`/events/${e.id}`} class="block" aria-label={$t('{name}, {date}', { name: e.name, date: `${p.weekdayLong} ${p.day} ${p.monthShort}` })}>
                 <!-- The next date keeps the solid brand strip; later dates use

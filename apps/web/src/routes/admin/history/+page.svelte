@@ -16,7 +16,7 @@
     type HistorySession,
   } from '@circularity/shared';
   import { api } from '$lib/api';
-  import { t, tNow, dateLocale, currentLocale } from '$lib/i18n';
+  import { loadDictionary, t, tNow, dateLocale, currentLocale } from '$lib/i18n';
   import JoinDateSuggestions from '$lib/components/JoinDateSuggestions.svelte';
 
   let context: HistoryContext | null = null;
@@ -59,7 +59,9 @@
     return new Date(`${date}T12:00:00Z`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  function downloadSample() {
+  async function downloadSample() {
+    // The sample matches the hub's categories in English or French.
+    await loadDictionary('fr');
     const locale = currentLocale();
     const { text } = historySampleCsv(locale, { categoryNames: context?.categories.map((c) => c.name) ?? [] });
     const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -81,6 +83,9 @@
     reading = true;
     fileName = file.name;
     try {
+      // French column names are read on every hub, so load the French words
+      // first. English hubs only download them on this page.
+      await loadDictionary('fr');
       preview = buildHistoryPreview(await file.text(), context, currentLocale());
     } catch {
       preview = null;

@@ -209,16 +209,7 @@
   $: takenHome = jobs.filter((j) => j.status === 'offsite');
   $: overdue = waiting.filter((j) => minutesBetween(j.createdAt, now) >= 30);
   $: typicalRepair = averageRepairMinutes(jobs);
-  $: typicalWait = (() => {
-    // Count the people still waiting too, with their wait so far. Counting
-    // only items already picked up said "under a minute" right beside a
-    // list of people who had waited 20 minutes.
-    const waits = [
-      ...jobs.filter((j) => j.acceptedAt).map((j) => minutesBetween(j.createdAt, new Date(j.acceptedAt!).getTime())),
-      ...waiting.map((j) => minutesBetween(j.createdAt, now)),
-    ];
-    return waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null;
-  })();
+  $: longestWaiting = waiting.length ? waiting.reduce((a, b) => (a.createdAt <= b.createdAt ? a : b)) : null;
   $: segments = [
     { label: 'Waiting', n: waiting.length, cls: 'bg-amber-400' },
     { label: 'Being repaired', n: inProgress.length, cls: 'bg-blue-500' },
@@ -325,9 +316,11 @@
             <div><dt class="text-xs text-slate-500 flex items-center gap-1.5"><span class="status-dot status-dot-completed"></span> {$t('Fixed')}</dt><dd class="text-2xl font-bold">{fixed.length}</dd></div>
             <div><dt class="text-xs text-slate-500 flex items-center gap-1.5"><span class="status-dot status-dot-cannot_repair"></span> {$t('Could not fix')}</dt><dd class="text-2xl font-bold">{notFixed.length}</dd></div>
           </dl>
-          {#if typicalWait !== null || typicalRepair !== null}
+          {#if longestWaiting || typicalRepair !== null}
+            <!-- The longest wait now, by name, rather than an average that
+                 could sit right above someone who has waited far longer. -->
             <p class="mt-3 text-sm text-slate-600">
-              {#if typicalWait !== null}{$t('People wait about')} <strong>{formatDuration(typicalWait)}</strong> {$t('to be seen.')}{/if}
+              {#if longestWaiting}{$t('Longest wait now:')} <strong>{formatDuration(minutesBetween(longestWaiting.createdAt, now))}</strong> ({longestWaiting.itemDescription}).{/if}
               {#if typicalRepair !== null} {$t('A repair takes about')} <strong>{formatDuration(typicalRepair)}</strong>.{/if}
             </p>
           {/if}

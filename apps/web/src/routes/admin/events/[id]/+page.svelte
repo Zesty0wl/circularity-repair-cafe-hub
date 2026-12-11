@@ -170,6 +170,8 @@
     if (!cafe?.publicUrl || !detail?.event?.checkInToken) return '';
     return `${cafe.publicUrl.replace(/\/$/, '')}/checkin/${detail.event.checkInToken}`;
   }
+  let unlockDetails = false;
+  $: detailsLocked = detail?.event?.status === 'active' && !unlockDetails;
 </script>
 
 <svelte:head><title>{detail?.event?.name ?? $t('Session')}</title></svelte:head>
@@ -278,7 +280,15 @@
          with the wrong date or a typo in its name could never be corrected. -->
     <div class="card p-5">
       <h2 class="text-lg font-semibold">{$t('Details')}</h2>
-      <p class="text-xs text-slate-500 mt-1">{$t('Changes save as you go.')}</p>
+      {#if detailsLocked}
+        <!-- While the session is running the boxes are locked, so a stray tap
+             cannot move today's session on the public calendar. -->
+        <p class="text-sm text-slate-600 mt-1">{$t('Locked while the session is running.')}</p>
+        <button class="btn-secondary btn-sm mt-2" on:click={() => (unlockDetails = true)}>{$t('Change the details')}</button>
+      {:else}
+        <p class="text-xs text-slate-500 mt-1">{$t('Changes save as you go.')}</p>
+      {/if}
+      <fieldset disabled={detailsLocked} class="contents">
 
       <div class="mt-3">
         <label class="label" for="ename">{$t('Name')}</label>
@@ -340,6 +350,7 @@
         <textarea id="notes" class="input" rows="3" on:blur={(e) => update({ notes: e.currentTarget.value })}>{detail.event.notes ?? ''}</textarea>
         <p class="mt-1 text-xs text-slate-500">{$t('Only visible here, never to visitors.')}</p>
       </div>
+      </fieldset>
     </div>
   </div>
 

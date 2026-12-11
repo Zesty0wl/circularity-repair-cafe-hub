@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { CafeInfo } from '$lib/stores/cafe';
+import { loadDictionary } from '$lib/i18n';
 import type { LayoutLoad } from './$types';
 
 // Public pages are drawn on the server. The staff areas opt out with their own
@@ -44,5 +45,6 @@ export const load: LayoutLoad = async ({ fetch, url, data }) => {
 
   // The language comes from the server (see hooks.server.ts and
   // +layout.server.ts). Pass it on, or the pages never see it.
+  await loadDictionary(data.locale);
   return { setupCompleted, cafe, locale: data.locale };
 };

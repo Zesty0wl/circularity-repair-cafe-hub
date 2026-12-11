@@ -12,6 +12,12 @@ import {
   type HistoryContext,
 } from '../../../packages/shared/src/history.js';
 import { call, freshHub, setUpHub } from './helpers.js';
+import { registerDictionary } from '../../../packages/shared/src/i18n/index.js';
+import { fr } from '../../../packages/shared/src/i18n/fr.js';
+
+// The website loads the French words before it shows French (see
+// apps/web/src/lib/i18n), so the tests that ask for French do the same.
+registerDictionary('fr', fr);
 
 const CONTEXT: HistoryContext = {
   today: '2026-11-15',

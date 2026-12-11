@@ -52,7 +52,7 @@
       {#if variant === 'public'}
         <a href="/" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('Home')}</a>
         <a href="/events" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('Events')}</a>
-        <a href="/skills" class="px-3 py-2 rounded-lg hover:bg-slate-100 whitespace-nowrap">{$t('Skills & Team')}</a>
+        <a href="/skills" class="px-3 py-2 rounded-lg hover:bg-slate-100 whitespace-nowrap">{$t('What we repair')}</a>
         <a href="/guides" class="px-3 py-2 rounded-lg hover:bg-slate-100 whitespace-nowrap">{$t('Repair guides')}</a>
         <a href="/world" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('Worldwide')}</a>
         <a href="/about" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('About')}</a>
@@ -118,7 +118,7 @@
         {#if variant === 'public'}
           <a href="/" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Home')}</a>
           <a href="/events" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Events')}</a>
-          <a href="/skills" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Skills & Team')}</a>
+          <a href="/skills" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('What we repair')}</a>
           <a href="/guides" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Repair guides')}</a>
           <a href="/world" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Worldwide')}</a>
           <a href="/about" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('About')}</a>

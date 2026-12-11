@@ -145,7 +145,7 @@
     {#if view === 'control'}
       <header class="bar">
         <a href="/admin/dashboard" class="bar-btn" title={$t('Back to the dashboard')}><ArrowLeft size={18} /> <span class="hide-sm">{$t('Dashboard')}</span></a>
-        <p class="bar-title">{$t('Live board')}</p>
+        <p class="bar-title">{$t('Waiting-room screen')}</p>
         {#if eventIds.length > 1}
           <select class="bar-select" bind:value={selectedEventId} on:change={load} aria-label={$t('Which session')}>
             <option value="">{$t("All of today's sessions")}</option>

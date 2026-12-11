@@ -326,7 +326,7 @@
                 <div class="mt-3 text-xs text-slate-500 space-y-0.5">
                   <p>{$t('Checked in {time}', { time: timeAgo(job.createdAt) })}</p>
                   {#if job.acceptedAt && !isDone}
-                    <p>{$t('Picked up by {repairer} {time}', { repairer: job.repairerFirstName ?? $t('a repairer'), time: timeAgo(job.acceptedAt) })}</p>
+                    <p>{$t('{repairer} started work on it {time}', { repairer: job.repairerFirstName ?? $t('a repairer'), time: timeAgo(job.acceptedAt) })}</p>
                   {/if}
                   {#if job.completedAt}
                     <p>{$t('Finished {time}', { time: timeAgo(job.completedAt) })}{#if job.repairerFirstName} {$t('by {repairer}', { repairer: job.repairerFirstName })}{/if}</p>

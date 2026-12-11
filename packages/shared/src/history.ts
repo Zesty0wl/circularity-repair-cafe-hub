@@ -23,6 +23,15 @@
 import { z } from 'zod';
 import { translate, type Locale } from './i18n/index.js';
 
+/**
+ * The French for an English label. French column names and outcomes are
+ * recognised on every hub, whatever language it shows, so the caller must
+ * register the French dictionary first (the website's import page does).
+ */
+function inFrench(source: string): string {
+  return translate('fr', source);
+}
+
 // ── The columns ──────────────────────────────────────────────────────────────
 
 export type HistoryColumn =
@@ -289,7 +298,7 @@ function columnFor(heading: string): HistoryColumn | null {
   const folded = foldText(heading);
   if (!folded) return null;
   for (const column of HISTORY_COLUMNS) {
-    const names = [column.label, translate('fr', column.label), ...column.aliases];
+    const names = [column.label, inFrench(column.label), ...column.aliases];
     if (names.some((name) => foldText(name) === folded)) return column.key;
   }
   return null;
@@ -300,7 +309,7 @@ function outcomeFor(value: string): HistoryOutcome | null {
   for (const outcome of Object.keys(OUTCOME_ALIASES) as HistoryOutcome[]) {
     const names = [
       HISTORY_OUTCOME_LABELS[outcome],
-      translate('fr', HISTORY_OUTCOME_LABELS[outcome]),
+      inFrench(HISTORY_OUTCOME_LABELS[outcome]),
       ...OUTCOME_ALIASES[outcome],
     ];
     if (names.some((name) => foldText(name) === folded)) return outcome;
@@ -454,7 +463,7 @@ export function buildHistoryPreview(text: string, context: HistoryContext, local
       let categoryId: string | null = null;
       const categoryText = get('category');
       if (categoryText) {
-        const category = findOne(context.categories, categoryText, (c) => [c.name, translate('fr', c.name)]);
+        const category = findOne(context.categories, categoryText, (c) => [c.name, inFrench(c.name)]);
         if (category && category !== 'ambiguous') categoryId = category.id;
         else if (!warnedNames.has(`c:${foldText(categoryText)}`)) {
           warnedNames.add(`c:${foldText(categoryText)}`);
@@ -623,7 +632,7 @@ export function historySampleCsv(
   // The cafe's own name for one of the starting categories, or nothing if it
   // was renamed or removed, so the sample never brings up a warning.
   const category = (english: string) =>
-    (options.categoryNames ?? []).find((name) => [english, translate('fr', english)].some((n) => foldText(n) === foldText(name))) ?? '';
+    (options.categoryNames ?? []).find((name) => [english, inFrench(english)].some((n) => foldText(n) === foldText(name))) ?? '';
   const examples: string[][] = [
     // date, venue, item, category, brand, fault, outcome, number, weight, repairer, notes
     ['14/09/2019', venueName, tr('Kettle'), category('Small appliances'), 'Russell Hobbs', tr('Does not switch on'), tr('Fixed'), '', '1.2', '', tr('New fuse fitted')],

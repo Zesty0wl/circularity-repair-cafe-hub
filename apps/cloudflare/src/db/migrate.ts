@@ -18,6 +18,7 @@ import { CO2_FACTORS } from './co2Factors.js';
 import { matchCo2FactorKey } from './co2Match.js';
 import { DEFAULT_CATEGORIES, DEFAULT_HOME_PAGE, DEFAULT_LINUX_PAGE } from './defaults.js';
 import { translate, type Locale } from '@circularity/shared';
+import '../lib/i18n.js'; // loads the French dictionary for translate()
 import { bindings, env } from '../env.js';
 import { APP_VERSION } from '../version.js';
 import m0001 from './migrations/0001_init.js';

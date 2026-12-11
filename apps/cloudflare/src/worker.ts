@@ -24,6 +24,7 @@ import { runScheduled } from './scheduled.js';
 import { maybeRunHousekeeping } from './housekeeping.js';
 import { env as settings } from './env.js';
 import { pickLocale, type Locale } from '@circularity/shared';
+import './lib/i18n.js'; // loads the French dictionary for translate()
 
 interface Env {
   [key: string]: unknown;

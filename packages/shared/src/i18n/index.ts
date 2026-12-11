@@ -9,7 +9,12 @@
 //
 // This lives in the shared package so the website and the Worker (which draws
 // the link-sharing pictures) use the same words.
-import { fr } from './fr.js';
+//
+// The dictionaries are not imported here. The French one is about 95 KB once
+// compressed, and the website loads it only when it shows French (see
+// apps/web/src/lib/i18n), so English visitors never download it. Whoever needs
+// a language calls registerDictionary first: import it from
+// '@circularity/shared/i18n/fr'.
 
 export type Locale = 'en' | 'fr';
 
@@ -18,7 +23,17 @@ export const LOCALES: readonly Locale[] = ['en', 'fr'];
 export const DEFAULT_LOCALE: Locale = 'en';
 
 /** Filled in per language. English is the source text itself, so it is not here. */
-const dictionaries: Partial<Record<Locale, Record<string, string>>> = { fr };
+const dictionaries: Partial<Record<Locale, Record<string, string>>> = {};
+
+/** Make a language's dictionary available to translate(). */
+export function registerDictionary(locale: Locale, dictionary: Record<string, string>): void {
+  dictionaries[locale] = dictionary;
+}
+
+/** True when translate() can show this language: English, or a registered one. */
+export function hasDictionary(locale: Locale): boolean {
+  return locale === 'en' || Boolean(dictionaries[locale]);
+}
 
 export function isLocale(value: unknown): value is Locale {
   return value === 'en' || value === 'fr';

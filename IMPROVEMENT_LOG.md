@@ -237,9 +237,78 @@ The check-in page's `/favicon.ico` 404 is headless Chrome asking for the
 old default name; every page links `/favicon.svg` (or the cafe's own), so it
 is left alone.
 
+Critique after pass 3 (independent reviewer): "better, but only a little;
+most of the gain is on admin pages people rarely open". Scores 0:5 1:6 2:6
+3:6 4:6 5:6 6:5 7:6 8:5 9:6 10:4 11:5 12:6. Weakest screen: still the admin
+repair page, now for its structure (three save models; the item's kind asked
+three ways). Found a real bug the automated check missed: the "You are
+working on" card on the phone queue is wider than the screen. Its biggest
+suggestion needs Neil (see Open questions): on a session day, let the desk
+use the repairer's simple job page, and keep the full form for tidying up
+afterwards; and a "session mode" menu for desk volunteers.
+
+### Pass 4: speed, session-day safety, last words (11 Dec 2026)
+Plan: measure performance (area 11 had never been measured), then the pass 3
+critique's problems 2, 3, 4, 5 and parts of 7 and 8.
+
+Done:
+- **Performance: French words load only when needed.** The French
+  dictionary (96 KB compressed) was in the code every page downloads, even
+  for English visitors. Now `translate()` uses dictionaries that are
+  registered: the website's root layout loads French before it draws a
+  French page (on the server and in the browser, so nothing flickers); the
+  Worker always registers it (`apps/cloudflare/src/lib/i18n.ts`, for link
+  pictures and French starter data); the history import page loads it before
+  reading a file (French column names work on every hub); and the visitor
+  check-in loads it when a French hub is shown in English. **An English
+  visitor's home page JavaScript went from 165 KB to 93 KB compressed (44%
+  less); the shared layout code from 151 KB to 78 KB.** Checked in French:
+  public pages (server-drawn) and staff pages (browser-drawn) show French
+  with no errors.
+- **Session page while running:** Name, date, times, venue and description
+  are locked (grey) with "Locked while the session is running" and a
+  "Change the details" button, so a stray tap cannot move today's session on
+  the public calendar.
+- **Bug fixed:** on the phone queue, the "You are working on" card was wider
+  than the screen (a grid column grew to its longest line). It fits and
+  wraps now.
+- **Dashboard:** "Longest wait now: 56 min (Desk fan)" instead of an
+  average.
+- **Words:** waiting-room screen's own title bar; public menu "What we
+  repair"; Statistics "Session" column, dates in words, "1,016 kg" not
+  "1016.0kg", "Typical repair time" hidden until there is a figure; tracker
+  "Dev started work on it" (was "Picked up by", which read as collected);
+  activity "made 39 changes to the session photos".
+- **Disabled main buttons** are plain grey, not faded brand colour (looked
+  broken).
+- **Public:** the small icon-only "add to calendar" buttons on the events
+  list and home date tiles are gone; each whole card opens the date, whose
+  page has a labelled "Add to calendar" button.
+- Fixed my own stray `]` in a badge class from pass 2.
+
+Verified: shared and worker typecheck clean; svelte-check same 14 old errors;
+web build clean; 182/182 tests (two tests now register French, as the app
+does); all new strings have French; all 26 pages re-shot, no console errors
+except the headless `/favicon.ico` request.
+
+Decided: the public site keeps the word "events". Visitors know it, and the
+staff screens' "sessions" is about running one; the two audiences never share
+a screen.
+
 ## Open questions and decisions
 
 - The skill's HIG plugin covers native apps only, so this run uses the
   general improvement loop (developer's choice, 11 Dec 2026).
 - The projects guide suggests shadcn-svelte for this hub, which needs a
   Tailwind v4 upgrade. Out of scope for this run; a separate decision.
+
+- **For Neil (product decision):** should desk volunteers use the
+  repairer's simple job page (four outcome tiles, one button) during a
+  session, with the full admin repair form kept for tidying up afterwards?
+  And should volunteers who only run the desk see a shorter menu on the day?
+  All three reviewers named the admin repair page the weakest screen; this
+  is the change that would fix it, but it changes roles and navigation.
+- **For Neil (testing):** an hour with two or three volunteers running a
+  mock session (one at the desk, one repairing) would show what screenshots
+  cannot: whether the desk flow worries people.
+

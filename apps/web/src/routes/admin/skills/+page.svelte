@@ -67,6 +67,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Skills')}</title></svelte:head>
+
 <h1 class="text-2xl font-bold">{$t('Skill categories')}</h1>
 {#if $cafe?.patTestingEnabled}
   <p class="mt-2 text-sm text-slate-600 max-w-2xl">

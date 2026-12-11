@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from '$lib/api';
+  import { isToday } from '$lib/dates';
   import { cafe } from '$lib/stores/cafe';
   import SiteHeader from '$lib/components/SiteHeader.svelte';
   import SiteFooter from '$lib/components/SiteFooter.svelte';
@@ -122,7 +123,7 @@
                button beside it stays a separate control. -->
           <div class="card group relative flex h-full items-center gap-4 overflow-hidden p-4 transition-shadow hover:ring-brand-400">
             {#if i === 0}
-              <span class="absolute top-0 right-0 rounded-tr-2xl rounded-bl-xl bg-accent-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">{$t('Next', undefined, 'badge')}</span>
+              <span class="absolute top-0 right-0 rounded-tr-2xl rounded-bl-xl bg-accent-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">{isToday(evt.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
             {/if}
             <!-- Date tile, flat and in one colour so a column of them reads
                  as a set (the home page tiles use the same treatment). -->

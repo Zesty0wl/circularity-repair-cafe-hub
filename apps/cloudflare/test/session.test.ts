@@ -51,8 +51,9 @@ describe('a repair session from start to finish', () => {
     const refreshed = await call('/api/auth/refresh', { method: 'POST', cookie: refreshCookie(ok) });
     expect(refreshed.status).toBe(200);
     expect(refreshed.body.accessToken).toMatch(/^ey/);
+    // No cookie: nobody signed in. Not an error, so not a 401.
     const none = await call('/api/auth/refresh', { method: 'POST' });
-    expect(none.status).toBe(401);
+    expect(none.status).toBe(204);
   });
 
   it('keeps admin routes for admins', async () => {

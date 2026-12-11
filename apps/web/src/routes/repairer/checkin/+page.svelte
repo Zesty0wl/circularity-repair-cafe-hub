@@ -232,6 +232,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Check in a visitor')}</title></svelte:head>
+
 <div class="max-w-2xl mx-auto">
   <a href="/repairer" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
     <ArrowLeft size={16} /> {$t('Back to the queue')}

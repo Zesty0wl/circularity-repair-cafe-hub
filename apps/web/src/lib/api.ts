@@ -14,7 +14,8 @@ async function refreshAccessToken(): Promise<void> {
   if (refreshing) return refreshing;
   refreshing = fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' })
     .then(async (res) => {
-      if (!res.ok) {
+      // 204: nobody is signed in on this browser.
+      if (!res.ok || res.status === 204) {
         auth.set(null);
         throw new Error('refresh failed');
       }

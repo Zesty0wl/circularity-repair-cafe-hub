@@ -29,6 +29,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Volunteers')}</title></svelte:head>
+
 <div class="flex justify-between items-center">
   <h1 class="text-2xl font-bold">{$t('Repairers & admins')}</h1>
   <a href="/admin/repairers/new" class="btn-primary">{$t('Add repairer')}</a>

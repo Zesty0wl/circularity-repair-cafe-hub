@@ -94,6 +94,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Venues')}</title></svelte:head>
+
 <div class="flex justify-between items-center">
   <h1 class="text-2xl font-bold">{$t('Venues')}</h1>
   <button class="btn-primary" on:click={startNew}>{$t('Add venue')}</button>

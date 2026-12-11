@@ -178,6 +178,8 @@
   $: ready = !!preview && canImportHistory(preview);
 </script>
 
+<svelte:head><title>{$t('Add past sessions')}</title></svelte:head>
+
 <a href="/admin/events" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft size={14} /> {$t('Events')}</a>
 <h1 class="text-2xl font-bold mt-1">{$t('Add past sessions')}</h1>
 <p class="mt-2 max-w-3xl text-slate-600">

@@ -102,6 +102,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Repeating session')}</title></svelte:head>
+
 <div class="max-w-2xl">
   <a href="/admin/events" class="text-sm text-brand-700 hover:underline">← {$t('Back to events')}</a>
   <h1 class="text-2xl font-bold mt-2">{$t('Edit repeating event')}</h1>

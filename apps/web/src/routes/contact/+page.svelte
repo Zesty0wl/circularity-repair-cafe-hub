@@ -1,5 +1,6 @@
 <script lang="ts">
   import { track } from '$lib/analytics';
+  import { isToday } from '$lib/dates';
   import { cafe } from '$lib/stores/cafe';
   import SiteHeader from '$lib/components/SiteHeader.svelte';
   import SiteFooter from '$lib/components/SiteFooter.svelte';
@@ -97,9 +98,9 @@
        first, and the venue is no use without a date. -->
   {#if nextEvent}
     <div class="card p-6">
-      <p class="kicker">{$t('Next session')}</p>
+      <p class="kicker">{isToday(nextEvent.date) ? $t('On today') : $t('Next session')}</p>
       <p class="mt-2 flex items-start gap-2 text-xl font-semibold text-pine">
-        <CalendarDays size={22} class="shrink-0 mt-0.5 text-clay" /> <span>{fullDate(nextEvent.date)}</span>
+        <CalendarDays size={22} class="shrink-0 mt-0.5 text-clay" /> <span>{isToday(nextEvent.date) ? $t('Today, {date}', { date: fullDate(nextEvent.date) }) : fullDate(nextEvent.date)}</span>
       </p>
       <p class="mt-1 ml-8 flex items-center gap-2 text-slate-700">
         <Clock size={16} class="text-clay shrink-0" /> {nextEvent.startTime.slice(0,5)}–{nextEvent.endTime.slice(0,5)}

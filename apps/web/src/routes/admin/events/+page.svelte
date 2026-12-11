@@ -6,6 +6,8 @@
   import StartSessionDialog from '$lib/components/StartSessionDialog.svelte';
   import { cafe } from '$lib/stores/cafe';
   import { t, tNow } from '$lib/i18n';
+  import { relativeDay, todayIso } from '$lib/dates';
+  import { sessionStatusLabel } from '$lib/staff/queue';
 
   let events: any[] = [];
   let templates: any[] = [];
@@ -22,11 +24,6 @@
 
   // The session the "Start this session now?" dialog is open for.
   let starting: any = null;
-  async function publish(e: any, val: boolean) {
-    await api(`/api/admin/events/${e.id}`, { method: 'PATCH', json: { isPublished: val } });
-    load();
-  }
-
   async function removeTemplate(t: any) {
     // Deleting a template does not delete the sessions it made: the database
     // sets their link to null instead. Worth saying so, because "delete the
@@ -51,6 +48,8 @@
     }
   }
 </script>
+
+<svelte:head><title>{$t('Events')}</title></svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-2xl font-bold">{$t('Events')}</h1>
@@ -115,14 +114,14 @@
           <th class="px-3 py-2">{$t('Venue')}</th>
           <th class="px-3 py-2">{$t('Status')}</th>
           <th class="px-3 py-2">{$t('On the website')}</th>
-          <th class="px-3 py-2">{$t('Jobs')}</th>
+          <th class="px-3 py-2">{$t('Items')}</th>
           <th class="px-3 py-2"></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
         {#each events as e}
           <tr>
-            <td class="px-3 py-1.5 whitespace-nowrap">{e.date}</td>
+            <td class="px-3 py-1.5 whitespace-nowrap">{relativeDay(e.date, { year: true })}</td>
             <td class="px-3 py-1.5">
               <a href={`/admin/events/${e.id}`} class="text-brand-700 hover:underline">{e.name}</a>
               {#if $cafe?.linuxEnabled && e.supportsLinux}
@@ -132,14 +131,20 @@
               {/if}
             </td>
             <td class="px-3 py-1.5">{e.venueName}</td>
-            <td class="px-3 py-1.5"><span class="badge badge-{e.status}">{$t(e.status)}</span></td>
-            <td class="px-3 py-1.5"><button class="badge {e.isPublished ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}" title={e.isPublished ? $t('Click to take it off the website') : $t('Click to publish it on the website')} on:click={() => publish(e, !e.isPublished)}>{e.isPublished ? $t('Yes') : $t('No')}</button></td>
+            <td class="px-3 py-1.5"><span class="badge badge-{e.status}">{sessionStatusLabel(e.status)}</span></td>
+            <!-- Plain text, not a switch. A badge that took a session off the
+                 website when clicked was too easy to press by mistake. The
+                 session's own page has a clearly named button for it. -->
+            <td class="px-3 py-1.5 text-slate-700">{e.isPublished ? $t('Yes') : $t('No')}</td>
             <td class="px-3 py-1.5">{e.jobCount}</td>
             <td class="px-3 py-1.5 text-right">
               <!-- btn-xs, not btn-sm. A btn-sm here is 36px tall inside a cell
                    of text, which made every row with an Activate button half
                    as tall again as the rest of the table. -->
-              {#if e.status === 'scheduled'}
+              <!-- Only sessions due today (or overdue). A Start button beside
+                   sessions weeks away invited mistakes. Any session can
+                   still be started from its own page. -->
+              {#if e.status === 'scheduled' && e.date <= todayIso()}
                 <button class="btn-secondary btn-xs" on:click={() => (starting = e)}><Play size={12} /> {$t('Start')}</button>
               {/if}
             </td>

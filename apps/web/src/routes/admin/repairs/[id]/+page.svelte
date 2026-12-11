@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { relativeDay } from '$lib/dates';
+  import { statusLabel } from '$lib/staff/queue';
   import { page } from '$app/stores';
   import { beforeNavigate, goto } from '$app/navigation';
   import { onDestroy, onMount } from 'svelte';
@@ -254,7 +256,7 @@
   async function claim() {
     if (status === 'in_progress' && detail.job.repairerId && detail.job.repairerId !== myId) {
       const owner = detail.repairer?.displayName ?? tNow('another repairer');
-      if (!confirm(tNow('Take over this job from {owner}? They will be removed as the active repairer.', { owner }))) return;
+      if (!confirm(tNow('Take over this repair from {owner}? It will be yours instead of theirs.', { owner }))) return;
     }
     claiming = true;
     try {
@@ -302,13 +304,17 @@
   }
 </script>
 
+<svelte:head><title>{detail?.job?.itemDescription ?? $t('Repair')}</title></svelte:head>
+
 {#if detail}
   <a href="/admin/repairs" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft size={14} /> {$t('Back to repairs')}</a>
-  <h1 class="text-2xl font-bold mt-1">{detail.job.jobNumber}</h1>
-  <p class="text-slate-600">{detail.event?.name} · {detail.event?.date}</p>
+  <!-- The item's name is what people remember, so it is the title. The
+       number is there for matching paper cards and labels. -->
+  <h1 class="text-2xl font-bold mt-1">{detail.job.itemDescription || detail.job.jobNumber}</h1>
+  <p class="text-slate-600"><span class="font-mono">{detail.job.jobNumber}</span> · {detail.event?.name} · {relativeDay(detail.event?.date, { weekday: 'long', year: true })}</p>
 
   <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
-    <span class="badge badge-{detail.job.status}">{$t(detail.job.status.replace('_',' '))}</span>
+    <span class="badge badge-{detail.job.status}">{statusLabel(detail.job.status)}</span>
     {#if detail.repairer}
       <span class="text-slate-600">{$t('Repairer:')} <strong>{isMine ? $t('you') : detail.repairer.displayName}</strong></span>
     {:else}
@@ -316,7 +322,7 @@
     {/if}
     {#if canClaim}
       <button class="btn-primary ml-auto" disabled={claiming} on:click={claim}>
-        {status === 'waiting' ? $t('Claim this repair') : status === 'offsite' ? $t('It is back: carry on') : status === 'awaiting_return' ? $t('They are back: carry on') : $t('Take over this job')}
+        {status === 'waiting' ? $t('Claim this repair') : status === 'offsite' ? $t('It is back: carry on') : status === 'awaiting_return' ? $t('They are back: carry on') : $t('Take over this repair')}
       </button>
     {/if}
   </div>

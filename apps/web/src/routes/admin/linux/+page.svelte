@@ -267,6 +267,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Linux Repair Cafe')}</title></svelte:head>
+
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-2xl font-bold flex items-center gap-2"><Laptop size={22} class="text-brand-600" /> {$t('Linux Repair Cafe')}</h1>
   <div class="flex gap-2">

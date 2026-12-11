@@ -93,6 +93,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Session statistics')}</title></svelte:head>
+
 <a href="/admin/stats" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700">
   <ArrowLeft size={14} /> {$t('Back to statistics')}
 </a>

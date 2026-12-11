@@ -518,6 +518,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Settings')}</title></svelte:head>
+
 <h1 class="text-2xl font-bold">{$t('Settings')}</h1>
 
 <div class="mt-3 flex gap-2 flex-wrap">

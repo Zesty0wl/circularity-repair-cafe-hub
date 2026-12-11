@@ -1,5 +1,6 @@
 <script lang="ts">
   import { cafe } from '$lib/stores/cafe';
+  import { isToday } from '$lib/dates';
   import SiteHeader from '$lib/components/SiteHeader.svelte';
   import SiteFooter from '$lib/components/SiteFooter.svelte';
   import SectionHeading from '$lib/components/SectionHeading.svelte';
@@ -209,9 +210,9 @@
 
       {#if nextEvent}
         <div class="mt-10 inline-flex flex-col items-center gap-1 rounded-2xl bg-white/10 ring-1 ring-white/20 px-6 py-4">
-          <span class="eyebrow text-white/70">{$t('Next session')}</span>
+          <span class="eyebrow text-white/70">{isToday(nextEvent.date) ? $t('On today') : $t('Next session')}</span>
           <span class="text-lg font-semibold">
-            {formatDateShort(nextEvent.date)}, {nextEvent.startTime.slice(0,5)}–{nextEvent.endTime.slice(0,5)}
+            {isToday(nextEvent.date) ? $t('Today') : formatDateShort(nextEvent.date)}, {nextEvent.startTime.slice(0,5)}–{nextEvent.endTime.slice(0,5)}
           </span>
           {#if homeVenue}
             <span class="flex items-start justify-center gap-1.5 text-sm text-white/75">
@@ -340,7 +341,7 @@
             {@const p = dateParts(e.date)}
             <div class="group relative card overflow-hidden text-center transition-shadow hover:ring-brand-400">
               {#if i === 0}
-                <span class="absolute top-2 right-2 z-10 rounded-full bg-accent-600 text-white text-[10px] font-bold uppercase tracking-wide px-2 py-0.5">{$t('Next', undefined, 'badge')}</span>
+                <span class="absolute top-2 right-2 z-10 rounded-full bg-accent-600 text-white text-[10px] font-bold uppercase tracking-wide px-2 py-0.5">{isToday(e.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
               {/if}
               <div class="absolute top-2 left-2 z-10">
                 <!-- Dark, so it reads on the lead tile's solid strip and on
@@ -430,11 +431,15 @@
                 <Icon icon={categoryIcon(cat.icon, cat.name)} width="24" height="24" />
               </span>
               <p class="mt-3 font-medium text-pine">{$t(cat.name)}</p>
-              <p class="text-xs text-slate-500">
-                {cat.repairerCount === 1
-                  ? $t('{count} volunteer', { count: cat.repairerCount })
-                  : $t('{count} volunteers', { count: cat.repairerCount })}
-              </p>
+              <!-- No count when it is nought: "0 volunteers" under a type of
+                   item told visitors not to bother bringing it. -->
+              {#if cat.repairerCount > 0}
+                <p class="text-xs text-slate-600">
+                  {cat.repairerCount === 1
+                    ? $t('{count} volunteer', { count: cat.repairerCount })
+                    : $t('{count} volunteers', { count: cat.repairerCount })}
+                </p>
+              {/if}
             </div>
           {/each}
         </div>

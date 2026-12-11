@@ -9,6 +9,8 @@
   onMount(load);
 </script>
 
+<svelte:head><title>{$t('Users')}</title></svelte:head>
+
 <a href="/admin/settings" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft size={14} /> {$t('Back to settings')}</a>
 <div class="flex justify-between items-center mt-1">
   <h1 class="text-2xl font-bold">{$t('Users')}</h1>

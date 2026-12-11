@@ -115,6 +115,8 @@
   $: publicVisible = user && user.isActive && user.showOnPublicPage;
 </script>
 
+<svelte:head><title>{$t('Volunteer')}</title></svelte:head>
+
 {#if user}
   <a href="/admin/repairers" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft size={14} /> {$t('Back to list')}</a>
   <div class="mt-1 flex items-start justify-between gap-3 flex-wrap">

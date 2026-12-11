@@ -8,6 +8,8 @@
   // Aliased: this page already has its own `cafe` holding the admin settings.
   import { cafe as cafeProfile } from '$lib/stores/cafe';
   import { t, tNow } from '$lib/i18n';
+  import { dayDate } from '$lib/dates';
+  import { sessionStatusLabel, statusLabel } from '$lib/staff/queue';
 
   $: id = $page.params.id;
   let detail: any = null;
@@ -71,16 +73,16 @@
           ? tNow('This session has {n} repair recorded against it, so it cannot be deleted.', { n: jobs })
           : tNow('This session has {n} repairs recorded against it, so it cannot be deleted.', { n: jobs })) +
           '\n\n' +
-          tNow('Use Cancel instead. That keeps the record of what happened.'),
+          tNow('Use "Cancel this session" instead. That keeps the record of what happened.'),
       );
       return;
     }
     const ok = confirm(
-      tNow('Delete "{name}" on {date}?', { name: detail.event.name, date: detail.event.date }) +
+      tNow('Delete "{name}" on {date}?', { name: detail.event.name, date: dayDate(detail.event.date, { weekday: 'long', year: true }) }) +
         '\n\n' +
         tNow('Its photographs and the list of who was coming go with it. This cannot be undone.') +
         '\n\n' +
-        tNow('If this session actually happened, use Cancel instead so the record survives.'),
+        tNow('If this session actually happened, use "Cancel this session" instead so the record survives.'),
     );
     if (!ok) return;
     error = '';
@@ -122,26 +124,38 @@
     const message = canUnstart && detail.event.date > localToday()
       ? tNow('End this session?') +
         '\n\n' +
-        tNow('Nothing has been recorded yet, and the session is not until {date}. If you started it by mistake, choose "Undo start" instead, so it stays planned.', { date: detail.event.date })
+        tNow('Nothing has been recorded yet, and the session is not until {date}. If you started it by mistake, choose "Undo start" instead, so it stays planned.', { date: dayDate(detail.event.date, { weekday: 'long', year: true }) })
       : tNow('End this session?') + '\n\n' + tNow('Visitors can no longer check in, and repairers stop seeing its queue.');
     if (!confirm(message)) return;
     await api(`/api/admin/events/${id}/complete`, { method: 'POST', json: {} });
     await load();
   }
   async function cancel() {
-    if (!confirm(tNow('Cancel this event?'))) return;
+    if (!confirm(tNow('Cancel this session? It stays in your records and shows as cancelled.'))) return;
     await api(`/api/admin/events/${id}/cancel`, { method: 'POST', json: {} });
     await load();
   }
   async function regenerate() {
+    // Posters already on the wall stop working, so ask first.
+    if (!confirm(tNow('Make a new QR code? Posters and links you have already shared for this session will stop working.'))) return;
     await api(`/api/admin/events/${id}/regenerate-qr`, { method: 'POST', json: {} });
     await load();
   }
+  // "Make a copy" opens a small panel with a date picker. It used to ask
+  // people to type a date as YYYY-MM-DD into a browser prompt.
+  let copying = false;
+  let copyDate = '';
+  let copyError = '';
   async function clone() {
-    const date = prompt(tNow('New event date (YYYY-MM-DD)?'));
-    if (!date) return;
-    const res = await api<any>(`/api/admin/events/${id}/clone`, { method: 'POST', json: { date } });
-    goto(`/admin/events/${res.id}`);
+    copyError = '';
+    if (!copyDate) return (copyError = tNow('Choose a date for the copy.'));
+    try {
+      const res = await api<any>(`/api/admin/events/${id}/clone`, { method: 'POST', json: { date: copyDate } });
+      copying = false;
+      goto(`/admin/events/${res.id}`);
+    } catch (err: any) {
+      copyError = err?.message || tNow('Could not make the copy.');
+    }
   }
 
   async function toggleAttendance(userId: string, checked: boolean) {
@@ -158,14 +172,16 @@
   }
 </script>
 
+<svelte:head><title>{detail?.event?.name ?? $t('Session')}</title></svelte:head>
+
 {#if !detail}
   <p class="text-slate-500">{$t('Loading…')}</p>
 {:else}
   <div class="flex justify-between items-start gap-3">
     <div>
       <h1 class="text-2xl font-bold">{detail.event.name}</h1>
-      <p class="text-slate-600">{detail.venue.name} · {detail.event.date} · {detail.event.startTime.slice(0,5)}–{detail.event.endTime.slice(0,5)}</p>
-      <span class="badge badge-{detail.event.status} mt-2">{$t(detail.event.status)}</span>
+      <p class="text-slate-600">{dayDate(detail.event.date, { weekday: 'long', year: true })} · {detail.event.startTime.slice(0,5)}–{detail.event.endTime.slice(0,5)} · {detail.venue.name}</p>
+      <span class="badge badge-{detail.event.status} mt-2">{sessionStatusLabel(detail.event.status)}</span>
     </div>
     <div class="flex flex-wrap gap-2 justify-end">
       {#if detail.event.status === 'scheduled'}
@@ -179,18 +195,27 @@
       {#if detail.event.status === 'active'}
         <button class="btn-danger" on:click={complete}>{$t('End session')}</button>
       {/if}
-      {#if detail.event.status !== 'cancelled' && detail.event.status !== 'completed'}
-        <button class="btn-ghost" on:click={cancel}>{$t('Cancel')}</button>
-      {/if}
       <a class="btn-secondary" href={`/admin/events/${id}/gallery`}>
         <Images size={16} /> {$t('Photos')}{#if photoCounts && photoCounts.total > 0}<span class="font-normal text-slate-500"> ({photoCounts.total})</span>{/if}
       </a>
-      <button class="btn-secondary" on:click={clone}><Copy size={16} /> {$t('Clone')}</button>
-      <!-- Quiet, not a solid red button: deleting a session is rare and should
-           not sit here looking like the obvious next step. -->
-      <button class="btn-danger-outline" on:click={remove}><Trash2 size={16} /> {$t('Delete')}</button>
+      <button class="btn-secondary" on:click={() => { copying = !copying; copyError = ''; }} aria-expanded={copying}><Copy size={16} /> {$t('Make a copy')}</button>
     </div>
   </div>
+
+  {#if copying}
+    <form class="mt-4 card p-4 flex flex-wrap items-end gap-3" on:submit|preventDefault={clone}>
+      <div>
+        <label class="label" for="copy-date">{$t('Date of the new session')}</label>
+        <input id="copy-date" type="date" class="input" bind:value={copyDate} min={new Date().toLocaleDateString('en-CA')} />
+      </div>
+      <p class="text-sm text-slate-600 basis-full sm:basis-auto sm:flex-1">{$t('The copy has the same name, times, venue and description. You can change them after.')}</p>
+      <div class="flex gap-2">
+        <button type="submit" class="btn-primary">{$t('Make the copy')}</button>
+        <button type="button" class="btn-ghost" on:click={() => (copying = false)}>{$t('Close')}</button>
+      </div>
+      {#if copyError}<p class="basis-full text-sm text-red-700" role="alert">{copyError}</p>{/if}
+    </form>
+  {/if}
 
   {#if error}
     <p class="mt-4 rounded-lg bg-red-50 text-red-800 px-4 py-2 text-sm">{error}</p>
@@ -234,7 +259,7 @@
         <div class="mt-3 flex flex-wrap gap-2">
           <a href={detail.event.qrCodeUrl} download class="btn-secondary btn-sm"><Download size={14} /> {$t('Download PNG')}</a>
           <a href={`/admin/events/${id}/print`} target="_blank" class="btn-secondary btn-sm"><Printer size={14} /> {$t('Print view')}</a>
-          <button class="btn-ghost btn-sm" on:click={regenerate}><RotateCw size={14} /> {$t('Regenerate')}</button>
+          <button class="btn-ghost btn-sm" on:click={regenerate}><RotateCw size={14} /> {$t('New QR code')}</button>
         </div>
       {:else}
         <p class="mt-3 text-sm text-slate-500">{$t('QR not yet generated')}</p>
@@ -325,25 +350,39 @@
   </section>
 
   <section class="mt-6">
-    <h2 class="text-lg font-semibold mb-2">{$t('Repair jobs ({n})', { n: detail.jobs.length })}</h2>
+    <h2 class="text-lg font-semibold mb-2">{$t('Items brought in ({n})', { n: detail.jobs.length })}</h2>
     <div class="card overflow-x-auto">
       <table class="w-full text-sm">
         <thead class="bg-slate-50 text-left text-slate-600">
-          <tr><th class="px-3 py-2">{$t('Job')}</th><th class="px-3 py-2">{$t('Item')}</th><th class="px-3 py-2">{$t('Customer')}</th><th class="px-3 py-2">{$t('Status')}</th></tr>
+          <tr><th class="px-3 py-2">{$t('Item')}</th><th class="px-3 py-2">{$t('Number')}</th><th class="px-3 py-2">{$t('Customer')}</th><th class="px-3 py-2">{$t('Status')}</th></tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
           {#each detail.jobs as j}
             <tr>
-              <td class="px-3 py-2 font-mono">{j.jobNumber}</td>
-              <td class="px-3 py-2">{j.itemDescription}</td>
+              <td class="px-3 py-2"><a href={`/admin/repairs/${j.id}`} class="font-medium text-brand-700 hover:underline">{j.itemDescription}</a></td>
+              <td class="px-3 py-2 font-mono text-slate-600">{j.jobNumber}</td>
               <td class="px-3 py-2">{j.customerName ?? '-'}</td>
-              <td class="px-3 py-2"><span class="badge badge-{j.status}">{$t(j.status)}</span></td>
+              <td class="px-3 py-2"><span class="badge badge-{j.status}">{statusLabel(j.status)}</span></td>
             </tr>
           {:else}
-            <tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">{$t('No jobs yet')}</td></tr>
+            <tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">{$t('No items yet')}</td></tr>
           {/each}
         </tbody>
       </table>
+    </div>
+  </section>
+
+  <!-- Rare, final actions live here, away from the everyday buttons at the
+       top, so nobody cancels or deletes a session by mistake. Tinted panel,
+       no coloured edge (see CLAUDE.md). -->
+  <section class="mt-8 rounded-2xl bg-rose-50 ring-1 ring-rose-200 p-5">
+    <h2 class="font-semibold text-rose-900">{$t('Cancel or delete this session')}</h2>
+    <p class="mt-1 text-sm text-rose-900/80">{$t('Cancel it if it is not going ahead. It stays in your records and shows as cancelled. Delete it only if you made it by mistake. A session with repairs recorded at it cannot be deleted.')}</p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      {#if detail.event.status !== 'cancelled' && detail.event.status !== 'completed'}
+        <button class="btn-secondary" on:click={cancel}>{$t('Cancel this session')}</button>
+      {/if}
+      <button class="btn-danger-outline" on:click={remove}><Trash2 size={16} /> {$t('Delete this session')}</button>
     </div>
   </section>
 

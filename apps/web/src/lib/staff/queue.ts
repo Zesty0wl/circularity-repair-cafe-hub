@@ -27,6 +27,18 @@ export function statusLabel(status: string): string {
   return tNow(STATUS_LABEL[status as RepairStatus] ?? status.replace(/_/g, ' '));
 }
 
+/** Plain words for a session's status. */
+export const SESSION_STATUS_LABEL: Record<string, string> = {
+  scheduled: 'Planned',
+  active: 'On now',
+  completed: 'Finished',
+  cancelled: 'Cancelled',
+};
+
+export function sessionStatusLabel(status: string): string {
+  return tNow(SESSION_STATUS_LABEL[status] ?? status.replace(/_/g, ' '));
+}
+
 /** Whole minutes from one moment to another (now, unless given). */
 export function minutesBetween(from: string | Date | null | undefined, to: number = Date.now()): number {
   if (!from) return 0;

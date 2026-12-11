@@ -89,7 +89,9 @@ export async function adminDashboardRoutes(app: App): Promise<void> {
       .leftJoin(targetUser, and(eq(auditLog.entityType, 'user'), eq(targetUser.id, auditLog.entityId)))
       .where(ne(auditLog.action, 'auth.login'))
       .orderBy(desc(auditLog.createdAt))
-      .limit(10);
+      // More than are shown: the page merges runs of the same thing (such as
+      // ten photos added in a row) and then shows the newest ten lines.
+      .limit(40);
 
 
     // ── What the dashboard needs to run today's session ──────────────

@@ -104,6 +104,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Session photos')}</title></svelte:head>
+
 <h1 class="text-2xl font-bold">{$t('Session photos')}</h1>
 <p class="mt-1 text-slate-600">
   {$t('Add photos of a session so the website shows what we actually do. Photos of the room, the team at work, or a repair in progress all work well.')}

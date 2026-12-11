@@ -164,6 +164,8 @@
   }
 </script>
 
+<svelte:head><title>{$t('Statistics')}</title></svelte:head>
+
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-2xl font-bold">{$t('Statistics')}</h1>
   <div class="flex flex-wrap gap-2">

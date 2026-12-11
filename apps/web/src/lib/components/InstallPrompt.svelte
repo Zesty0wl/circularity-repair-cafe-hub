@@ -1,8 +1,15 @@
 <script lang="ts">
   /** In the staff area: above the tab bar on a phone, beside the menu on a laptop. */
   export let raised = false;
+  /**
+   * Whether to show the offer on this page. Only volunteers' pages do:
+   * visitors who are checking in an item or looking up the next session
+   * should not be asked to install anything. The component still listens on
+   * every page, because the browser offers installing only once per visit.
+   */
+  export let show = true;
   import { onMount } from 'svelte';
-  import { Download, X } from 'lucide-svelte';
+  import { Download } from 'lucide-svelte';
   import { cafe } from '$lib/stores/cafe';
   import { t } from '$lib/i18n';
 
@@ -67,7 +74,7 @@
   });
 </script>
 
-{#if visible}
+{#if visible && show}
   <div
     class="no-print fixed inset-x-0 {raised ? 'bottom-16 md:bottom-0 md:left-64' : 'bottom-0'} z-40 border-t border-brand-700 bg-brand-800 text-white"
     style="padding-bottom: env(safe-area-inset-bottom)"
@@ -77,19 +84,18 @@
     <div class="max-w-6xl mx-auto flex items-center gap-3 px-4 py-3">
       <p class="flex-1 text-sm">
         {$cafe?.name
-          ? $t('Add {name} to your home screen for quicker access.', { name: $cafe.name })
-          : $t('Add this site to your home screen for quicker access.')}
+          ? $t('Put {name} on your home screen, so you can open it with one tap.', { name: $cafe.name })
+          : $t('Put this on your home screen, so you can open it with one tap.')}
       </p>
       <button type="button" class="btn-primary btn-sm !bg-white !text-brand-800 hover:!bg-slate-100" on:click={install}>
-        <Download size={16} /> {$t('Install')}
+        <Download size={16} /> {$t('Add to home screen')}
       </button>
       <button
         type="button"
-        class="shrink-0 rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-        aria-label={$t('Not now')}
+        class="shrink-0 rounded-lg px-3 py-2 text-sm text-white/90 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
         on:click={() => hide(true)}
       >
-        <X size={18} />
+        {$t('Not now')}
       </button>
     </div>
   </div>

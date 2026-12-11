@@ -20,7 +20,7 @@
   import ListingPicker, { type ListingAnswer } from '$lib/components/ListingPicker.svelte';
   import ScreenLinkDialog from '$lib/components/ScreenLinkDialog.svelte';
   import StartSessionDialog from '$lib/components/StartSessionDialog.svelte';
-  import { activityLink, describeActivity } from '$lib/staff/activity';
+  import { activityLink, groupActivity } from '$lib/staff/activity';
   import { WAIT_TONE_CLASS, averageRepairMinutes, firstName, formatMinutes, minutesBetween, sessionTimes, waitTone, formatDuration } from '$lib/staff/queue';
   import {
     AlertTriangle,
@@ -238,7 +238,9 @@
   </div>
 </div>
 
-{#if askListing}
+<!-- Not while a session is running: the desk has better things to look at
+     than a one-off setup question. It comes back after the session. -->
+{#if askListing && !data?.activeEvent}
   <!-- Quiet by design, like the card below: part of the page, not a dialog. -->
   <section class="card p-5 mb-5 ring-brand-200 bg-brand-50/40 relative">
     <button class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700" type="button" aria-label={$t('Not now')} on:click={() => answerListing('not_now')}>
@@ -448,15 +450,15 @@
       <section class="card">
         <h2 class="px-4 pt-4 pb-2 font-semibold">{$t('Recent activity')}</h2>
         <ul class="divide-y divide-slate-100">
-          {#each data.recentActivity as a}
-            {@const d = describeActivity(a)}
+          {#each groupActivity(data.recentActivity).slice(0, 10) as d}
+            {@const a = d.a}
             {@const link = activityLink(a)}
             <li class="px-4 py-2.5 text-sm flex justify-between items-baseline gap-3">
               <span class="text-slate-700 min-w-0">
                 {#if d.who}<span class="font-semibold text-slate-900">{d.who}</span>{/if}
                 {#if link}<a href={link} class="hover:underline">{d.rest}</a>{:else}{d.rest}{/if}
               </span>
-              <span class="text-slate-400 text-xs whitespace-nowrap shrink-0" title={new Date(a.createdAt).toLocaleString()}>
+              <span class="text-slate-500 text-xs whitespace-nowrap shrink-0" title={new Date(a.createdAt).toLocaleString()}>
                 {formatDistanceToNowStrict(new Date(a.createdAt), { addSuffix: true, locale: $locale === 'fr' ? frDates : undefined })}
               </span>
             </li>

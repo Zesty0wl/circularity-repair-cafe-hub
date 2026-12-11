@@ -216,5 +216,5 @@
 <slot />
 
 {#if !screenPage}
-  <InstallPrompt raised={staffPage} />
+  <InstallPrompt raised={staffPage} show={staffPage} />
 {/if}

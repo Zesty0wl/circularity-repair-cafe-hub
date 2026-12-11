@@ -117,7 +117,10 @@ export async function authRoutes(app: App): Promise<void> {
   app.post('/api/auth/refresh', async (request, reply) => {
     const raw = request.cookies[REFRESH_COOKIE];
     if (!raw) {
-      reply.code(401).send({ error: 'Not authenticated', code: 'auth/required' });
+      // Nobody has signed in on this browser. That is normal for every
+      // visitor, so it is not an error: an empty answer, which browsers do
+      // not log as a failed request the way they log a 401.
+      reply.code(204).send();
       return;
     }
     const result = await rotateRefreshToken(raw);

@@ -105,6 +105,8 @@
   $: publicCount = photos.filter((p) => p.isPublished !== false).length + publishedRepairCount;
 </script>
 
+<svelte:head><title>{$t('Session photos')}</title></svelte:head>
+
 <a href={`/admin/events/${id}`} class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700">
   <ArrowLeft size={16} /> {$t('Back to the event')}
 </a>

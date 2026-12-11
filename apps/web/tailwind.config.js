@@ -1,6 +1,13 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./src/**/*.{html,js,svelte,ts}'],
+  // Status badges and dots are named from the status at runtime
+  // (`badge-{status}`), so Tailwind never sees the full class name in the
+  // source and would drop them. Keep every one.
+  safelist: [
+    ...['waiting', 'in_progress', 'completed', 'cannot_repair', 'awaiting_return', 'offsite', 'returned'].flatMap((s) => [`badge-${s}`, `status-dot-${s}`]),
+    ...['scheduled', 'active', 'cancelled'].map((s) => `badge-${s}`),
+  ],
   theme: {
     extend: {
       colors: {

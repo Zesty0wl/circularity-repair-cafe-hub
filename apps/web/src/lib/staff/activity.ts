@@ -18,7 +18,7 @@ export function describeActivity(a: any): { who: string | null; rest: string } {
     : a.metadata?.jobNumber
       ? tNow('repair #{number}', { number: a.metadata.jobNumber })
       : tNow('a repair');
-  const ev = a.eventName ? tNow('"{name}"', { name: a.eventName }) : tNow('an event');
+  const ev = a.eventName ? tNow('"{name}"', { name: a.eventName }) : tNow('a session');
   const person = a.targetUserName ?? tNow('a team member');
   switch (a.action) {
     case 'checkin.created': return { who, rest: tNow('checked in {item}', { item }) };
@@ -44,12 +44,12 @@ export function describeActivity(a: any): { who: string | null; rest: string } {
     case 'preregistration.checked_in': return { who, rest: tNow('checked in a pre-registered item as repair #{number}', { number: a.metadata?.jobNumber ?? '' }) };
     case 'preregistration.cancelled': return { who, rest: tNow('cancelled a pre-registered item') };
     case 'preregistration.electrical_changed': return { who, rest: tNow('changed whether a pre-registered item needs a PAT test') };
-    case 'event.created': return { who, rest: tNow('created the event {event}', { event: ev }) };
-    case 'event.updated': return { who, rest: tNow('updated the event {event}', { event: ev }) };
-    case 'event.activated': return { who, rest: tNow('started the event {event}', { event: ev }) };
-    case 'event.completed': return { who, rest: tNow('ended the event {event}', { event: ev }) };
-    case 'event.unstarted': return { who, rest: tNow('set the event {event} back to not started', { event: ev }) };
-    case 'event.cancelled': return { who, rest: tNow('cancelled the event {event}', { event: ev }) };
+    case 'event.created': return { who, rest: tNow('created the session {event}', { event: ev }) };
+    case 'event.updated': return { who, rest: tNow('updated the session {event}', { event: ev }) };
+    case 'event.activated': return { who, rest: tNow('started the session {event}', { event: ev }) };
+    case 'event.completed': return { who, rest: tNow('ended the session {event}', { event: ev }) };
+    case 'event.unstarted': return { who, rest: tNow('set the session {event} back to planned', { event: ev }) };
+    case 'event.cancelled': return { who, rest: tNow('cancelled the session {event}', { event: ev }) };
     case 'user.created': return { who, rest: tNow('added {person} to the team', { person }) };
     case 'user.updated': return { who, rest: tNow('updated the profile of {person}', { person }) };
     case 'user.reset_link_generated': return { who, rest: tNow('created a password reset link for {person}', { person }) };
@@ -86,4 +86,51 @@ export function activityLink(a: any): string | null {
   if (a.entityType === 'repair_job' && a.entityId && a.itemDescription) return `/admin/repairs/${a.entityId}`;
   if (a.entityType === 'event' && a.entityId && a.eventName) return `/admin/events/${a.entityId}`;
   return null;
+}
+
+/**
+ * Merge runs of the same kind of entry by the same person, so ten photos
+ * added in a row read as one line ("added 10 session photos") instead of
+ * filling the whole list. Entries are newest first. Two entries merge when
+ * they are by the same person, are the same kind, and are within 30 minutes
+ * of the newest one already in the group.
+ */
+export interface ActivityGroup {
+  /** The newest entry in the group: its time and link are shown. */
+  a: any;
+  count: number;
+  who: string | null;
+  rest: string;
+}
+
+function groupKey(a: any): string {
+  const action = String(a.action ?? '');
+  // Adding a photo writes two entries (added, then updated), so treat every
+  // photo action as one kind.
+  if (action.startsWith('event.photo') || action.startsWith('event.repair_photo')) return 'photos';
+  if (action.startsWith('cafe.gallery')) return 'gallery';
+  // Entries about one repair or one person stay separate.
+  return `${action}:${a.entityId ?? a.repairJobId ?? a.targetUserId ?? ''}`;
+}
+
+export function groupActivity(rows: any[], windowMinutes = 30): ActivityGroup[] {
+  const groups: (ActivityGroup & { key: string; actor: string; newest: number })[] = [];
+  for (const a of rows ?? []) {
+    const key = groupKey(a);
+    const actor = String(a.actorId ?? a.actorName ?? a.actorType ?? '');
+    const at = new Date(a.createdAt).getTime();
+    const match = groups.find((g) => g.key === key && g.actor === actor && g.newest - at <= windowMinutes * 60000);
+    if (match) {
+      match.count++;
+      continue;
+    }
+    const d = describeActivity(a);
+    groups.push({ a, count: 1, who: d.who, rest: d.rest, key, actor, newest: at });
+  }
+  return groups.map(({ a, count, who, rest, key }) => {
+    if (count === 1) return { a, count, who, rest };
+    if (key === 'photos') return { a, count, who, rest: tNow('added or changed session photos ({n} changes)', { n: count }) };
+    if (key === 'gallery') return { a, count, who, rest: tNow('updated the photo gallery ({n} changes)', { n: count }) };
+    return { a, count, who, rest: tNow('{what} ({n} times)', { what: rest, n: count }) };
+  });
 }

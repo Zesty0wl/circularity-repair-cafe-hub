@@ -13,7 +13,7 @@
   import LiveBoard from '$lib/components/LiveBoard.svelte';
   import { fromDisplay, type BoardData } from '$lib/staff/board';
   import { TEXT_SCALES, keepAwake, loadNumber, newlyWaiting, saveNumber } from '$lib/staff/screen';
-  import { Maximize2, Minimize2, Minus, Plus, WifiOff } from 'lucide-svelte';
+  import { Cat, Maximize2, Minimize2, Minus, Plus, WifiOff } from 'lucide-svelte';
   import { t } from '$lib/i18n';
 
   const POLL_MS = 10_000;
@@ -23,6 +23,13 @@
   let offline = false;
   let fresh = new Set<string>();
   let textScale = 1;
+  /** The cat that visits the screen. Saved as 1 (on) or 2 (off). */
+  let catOn = true;
+  function toggleCat() {
+    catOn = !catOn;
+    saveNumber('display.cat', catOn ? 1 : 2);
+    showControls();
+  }
   let controlsVisible = false;
   let fullscreen = false;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -77,6 +84,7 @@
 
   onMount(() => {
     textScale = loadNumber('display.textScale', 1);
+    catOn = loadNumber('display.cat', 1) !== 2;
     if (!TEXT_SCALES.includes(textScale)) textScale = 1;
     load();
     poll = setInterval(load, POLL_MS);
@@ -105,7 +113,7 @@
       <p>{$t('An admin can find the current link on the waiting-room screen page, under "Put this on a TV".')}</p>
     </div>
   {:else}
-    <LiveBoard {data} mode="display" {fresh} {textScale} />
+    <LiveBoard {data} mode="display" {fresh} {textScale} cat={catOn} />
   {/if}
 
   {#if offline}
@@ -117,6 +125,7 @@
       <button on:click={() => size(-1)} aria-label={$t('Smaller text')}><Minus size={18} /></button>
       <span>{$t('Text size')}</span>
       <button on:click={() => size(1)} aria-label={$t('Bigger text')}><Plus size={18} /></button>
+      <button on:click={toggleCat} class:off={!catOn} aria-label={catOn ? $t('Cat on. Turn it off') : $t('Cat off. Turn it on')} title={catOn ? $t('Cat on') : $t('Cat off')}><Cat size={18} /></button>
       <button on:click={toggleFullscreen} aria-label={fullscreen ? $t('Leave full screen') : $t('Full screen')}>
         {#if fullscreen}<Minimize2 size={18} />{:else}<Maximize2 size={18} />{/if}
       </button>
@@ -138,6 +147,7 @@
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .controls button:hover { background: rgba(255, 255, 255, 0.25); }
+  .controls button.off { opacity: 0.5; }
   .controls span { padding: 0 0.25rem; }
   .offline {
     position: fixed; left: 1rem; bottom: 4.5rem; z-index: 10; margin: 0;

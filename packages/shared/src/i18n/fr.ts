@@ -3164,4 +3164,9 @@ export const fr: Record<string, string> = {
   'Open your notes': 'Ouvrir vos notes',
   'Add your notes': 'Ajouter vos notes',
   'Read the notes': 'Lire les notes',
+  'Cat on': 'Chat activé',
+  'Cat off': 'Chat désactivé',
+  'Cat on. Turn it off': 'Chat activé. Le désactiver',
+  'Cat off. Turn it on': 'Chat désactivé. L’activer',
+  'A cat visits "What visitors see" every minute or two': 'Un chat vient faire un tour sur « Ce que voient les visiteurs » toutes les deux minutes environ',
 };

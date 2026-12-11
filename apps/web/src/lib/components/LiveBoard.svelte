@@ -21,6 +21,7 @@
     waitTone,
   } from '$lib/staff/queue';
   import { CheckCircle2, Clock, Hand, Image as ImageIcon, Wrench } from 'lucide-svelte';
+  import BoardCat from '$lib/components/BoardCat.svelte';
   import { currentLocale, t } from '$lib/i18n';
 
   export let data: BoardData | null;
@@ -29,6 +30,8 @@
   export let fresh: Set<string> = new Set();
   /** Text size, from the screen's own controls. 1 is normal. */
   export let textScale = 1;
+  /** Let the cat visit now and then (the visitors' view only). */
+  export let cat = true;
 
   const PAGE_MS = 12_000;
 
@@ -244,6 +247,7 @@
       </p>
       <p class="tagline">{$t('Every repair keeps something out of the bin')}</p>
     </footer>
+    {#if !control}<BoardCat board={root} enabled={cat} />{/if}
   {/if}
 </div>
 
@@ -273,6 +277,8 @@
     color: var(--ink);
     overflow: hidden;
     font-family: var(--font-sans);
+    /* The cat walks on a layer over the board. */
+    position: relative;
   }
   .board.control {
     font-size: calc(clamp(12px, 0.92vw, 30px) * var(--text-scale, 1));

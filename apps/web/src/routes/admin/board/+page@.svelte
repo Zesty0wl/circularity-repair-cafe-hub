@@ -21,7 +21,7 @@
   import ScreenLinkDialog from '$lib/components/ScreenLinkDialog.svelte';
   import { fromAdminBoard, type BoardData } from '$lib/staff/board';
   import { TEXT_SCALES, chime, keepAwake, loadNumber, newlyWaiting, saveNumber, unlockSound } from '$lib/staff/screen';
-  import { ArrowLeft, Bell, BellOff, Maximize2, Minimize2, Minus, Plus, Tv, UserPlus, Users } from 'lucide-svelte';
+  import { ArrowLeft, Bell, BellOff, Cat, Maximize2, Minimize2, Minus, Plus, Tv, UserPlus, Users } from 'lucide-svelte';
   import { t, tNow } from '$lib/i18n';
 
   const POLL_MS = 5_000;
@@ -59,6 +59,13 @@
     } catch (err: any) {
       lastError = err?.message ?? tNow('Could not refresh');
     }
+  }
+
+  /** The cat that visits "What visitors see". Saved as 1 (on) or 2 (off). */
+  let catOn = true;
+  function toggleCat() {
+    catOn = !catOn;
+    saveNumber('board.cat', catOn ? 1 : 2);
   }
 
   async function toggleSound() {
@@ -121,6 +128,7 @@
       /* fine */
     }
     textScale = loadNumber('board.textScale', 1);
+    catOn = loadNumber('board.cat', 1) !== 2;
     if (!TEXT_SCALES.includes(textScale)) textScale = 1;
     showControls();
     load();
@@ -162,6 +170,9 @@
         <button class="bar-btn" on:click={toggleSound} title={soundOn ? $t('Chime is on for new check-ins') : $t('Play a chime when someone checks in')}>
           {#if soundOn}<Bell size={18} /> <span class="hide-sm">{$t('Chime on')}</span>{:else}<BellOff size={18} /> <span class="hide-sm">{$t('Chime off')}</span>{/if}
         </button>
+        <button class="bar-btn" on:click={toggleCat} title={$t('A cat visits "What visitors see" every minute or two')}>
+          <Cat size={18} /> <span class="hide-sm">{catOn ? $t('Cat on') : $t('Cat off')}</span>
+        </button>
         <button class="bar-btn" on:click={() => (showScreenLink = true)}><Tv size={18} /> <span class="hide-sm">{$t('Put this on a TV')}</span></button>
         <button class="bar-btn" on:click={toggleFullscreen} title={fullscreen ? $t('Leave full screen') : $t('Full screen')}>
           {#if fullscreen}<Minimize2 size={18} /> <span class="hide-sm">{$t('Leave full screen')}</span>{:else}<Maximize2 size={18} /> <span class="hide-sm">{$t('Full screen')}</span>{/if}
@@ -169,7 +180,7 @@
       </header>
     {/if}
 
-    <LiveBoard {data} mode={view} {fresh} {textScale} />
+    <LiveBoard {data} mode={view} {fresh} {textScale} cat={catOn} />
 
     {#if view === 'display' && controlsVisible}
       <div class="float">

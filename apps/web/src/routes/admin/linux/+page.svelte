@@ -317,32 +317,32 @@
       <div class="card p-4">
         <div class="flex items-center gap-2 text-slate-500 text-xs"><Laptop size={14} /> {$t('Computers seen')}</div>
         <p class="text-2xl font-bold mt-1">{stats.totals.installCount}</p>
-        <p class="text-xs text-slate-400 mt-0.5">{$t('{n} avg per session', { n: stats.totals.avgPerSession })}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{$t('{n} avg per session', { n: stats.totals.avgPerSession })}</p>
       </div>
       <div class="card p-4">
         <div class="flex items-center gap-2 text-slate-500 text-xs"><CheckCircle2 size={14} /> {$t('Now on Linux')}</div>
         <p class="text-2xl font-bold mt-1">{stats.totals.installedCount}</p>
-        <p class="text-xs text-slate-400 mt-0.5">{$t('{n}% of those seen', { n: stats.totals.installRate })}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{$t('{n}% of those seen', { n: stats.totals.installRate })}</p>
       </div>
       <div class="card p-4">
         <div class="flex items-center gap-2 text-slate-500 text-xs"><Users size={14} /> {$t('Advised')}</div>
         <p class="text-2xl font-bold mt-1">{stats.totals.advisedCount}</p>
-        <p class="text-xs text-slate-400 mt-0.5">{$t('tried it, or talked it through')}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{$t('tried it, or talked it through')}</p>
       </div>
       <div class="card p-4">
         <div class="flex items-center gap-2 text-slate-500 text-xs"><CalendarDays size={14} /> {$t('Sessions')}</div>
         <p class="text-2xl font-bold mt-1">{stats.totals.sessionCount}</p>
-        <p class="text-xs text-slate-400 mt-0.5">{$t('with a computer written up')}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{$t('with a computer written up')}</p>
       </div>
       <div class="card p-4">
         <div class="flex items-center gap-2 text-slate-500 text-xs"><Users size={14} /> {$t('Volunteers')}</div>
         <p class="text-2xl font-bold mt-1">{stats.totals.volunteerCount}</p>
-        <p class="text-xs text-slate-400 mt-0.5">{$t('{n} marked for Linux', { n: stats.totals.linuxRepairerCount })}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{$t('{n} marked for Linux', { n: stats.totals.linuxRepairerCount })}</p>
       </div>
       <div class="card p-4">
         <div class="flex items-center gap-2 text-slate-500 text-xs"><Leaf size={14} /> {$t('CO₂ saved')}</div>
         <p class="text-2xl font-bold mt-1">{stats.totals.co2SavedKg.toFixed(1)}<span class="text-sm font-normal text-slate-500"> kg</span></p>
-        <p class="text-xs text-slate-400 mt-0.5">{$t('from computers kept in use')}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{$t('from computers kept in use')}</p>
       </div>
     </div>
 

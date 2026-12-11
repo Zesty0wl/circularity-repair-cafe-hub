@@ -283,7 +283,7 @@
             </button>
             <AlertCircle size={16} class="text-rose-600 shrink-0" />
           {:else}
-            <Loader2 size={16} class="text-slate-400 shrink-0 animate-spin" />
+            <Loader2 size={16} class="text-slate-500 shrink-0 animate-spin" />
           {/if}
         </li>
       {/each}

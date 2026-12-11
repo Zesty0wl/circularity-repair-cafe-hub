@@ -159,7 +159,7 @@
         </button>
       {/if}
       {#if uploading}<p class="text-xs text-slate-500 mt-2">{$t('Uploading…')}</p>{/if}
-      <p class="text-xs text-slate-400 mt-3">{$t('JPEG, PNG or WebP. Max ~5 MB. Square photos look best.')}</p>
+      <p class="text-xs text-slate-500 mt-3">{$t('JPEG, PNG or WebP. Max ~5 MB. Square photos look best.')}</p>
     </div>
 
     <!-- Details -->
@@ -190,7 +190,7 @@
             {#if showOnPublicPage}
               <Eye size={16} class="text-emerald-600" />
             {:else}
-              <EyeOff size={16} class="text-slate-400" />
+              <EyeOff size={16} class="text-slate-500" />
             {/if}
             {$t('Show me on the public team page')}
           </span>
@@ -207,7 +207,7 @@
             {#if showOnHomePage && showOnPublicPage}
               <Eye size={16} class="text-emerald-600" />
             {:else}
-              <EyeOff size={16} class="text-slate-400" />
+              <EyeOff size={16} class="text-slate-500" />
             {/if}
             {$t('Feature me on the home page')}
           </span>
@@ -251,7 +251,7 @@
     </div>
   </div>
 
-  <p class="text-xs text-slate-400 mt-6">
+  <p class="text-xs text-slate-500 mt-6">
     {$t("Your skills, email address and join date are managed by your repair cafe's admin. Ask them if anything needs updating.")}
   </p>
 {/if}

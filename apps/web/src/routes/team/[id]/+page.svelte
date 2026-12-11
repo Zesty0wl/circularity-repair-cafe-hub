@@ -122,7 +122,7 @@
         aria-label={$t('Next session, {date}, view details and directions', { date: p.full })}
       >
         <div class="shrink-0 w-16 overflow-hidden rounded-xl bg-brand-600 text-white text-center">
-          <div class="bg-black/15 text-[11px] font-bold uppercase tracking-wider py-1">{p.monthShort}</div>
+          <div class="bg-black/15 text-xs font-bold uppercase tracking-wider py-1">{p.monthShort}</div>
           <div class="text-2xl font-bold font-display leading-none py-2">{p.day}</div>
         </div>
         <div class="min-w-0 flex-1">

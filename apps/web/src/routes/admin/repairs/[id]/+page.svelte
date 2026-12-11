@@ -331,7 +331,7 @@
     <!-- The PAT test, while the cafe does PAT tests. An admin can record the
          result here at any time, also after the repair is finished. -->
     <div class="card p-4 mt-4 max-w-2xl space-y-3">
-      <h2 class="font-semibold flex items-center gap-1.5"><Zap size={16} class="text-amber-700" /> {$t('PAT test')}</h2>
+      <h2 class="font-semibold flex items-center gap-1.5"><Zap size={16} class="text-amber-700" /> {$t('Electrical safety test (PAT)')}</h2>
       <label class="flex items-start gap-3 text-sm cursor-pointer">
         <input
           type="checkbox"
@@ -365,8 +365,8 @@
       {:else if detail.pat.needed || changingPat}
         <div>
           {#if !detail.pat.result}<p class="text-sm text-slate-600">{$t('No result recorded yet.')}</p>{/if}
-          <p class="mt-2 text-sm font-medium text-slate-900">{$t('PAT test result')}</p>
-          <div class="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={$t('PAT test result')}>
+          <p class="mt-2 text-sm font-medium text-slate-900">{$t('Test result')}</p>
+          <div class="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={$t('Test result')}>
             {#each PAT_RESULTS as r}
               <button
                 type="button"
@@ -383,14 +383,14 @@
               >{$t(r.label)}</button>
             {/each}
           </div>
-          <label class="label mt-3" for="patnotes">{$t('PAT notes')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></label>
+          <label class="label mt-3" for="patnotes">{$t('Notes about the test')} <span class="font-normal text-slate-600">{$t('(optional)')}</span></label>
           <input id="patnotes" class="input" maxlength="500" placeholder={$t('For example: battery only, or why it failed')} bind:value={patNotes} />
           <p class="mt-1 text-xs text-slate-500">{$t('Your name and the time are saved with the result.')}</p>
           <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
             {#if changingPat}
               <button type="button" class="btn-ghost" disabled={savingPat} on:click={() => { changingPat = false; patChoice = null; patError = ''; }}>{$t('Cancel')}</button>
             {/if}
-            <button type="button" class="btn-primary" disabled={savingPat || !patChoice} on:click={savePat}>{savingPat ? $t('Saving…') : $t('Save PAT result')}</button>
+            <button type="button" class="btn-primary" disabled={savingPat || !patChoice} on:click={savePat}>{savingPat ? $t('Saving…') : $t('Save test result')}</button>
           </div>
         </div>
       {/if}
@@ -431,10 +431,40 @@
       {#if assigning}<span class="text-xs text-slate-500">{$t('Saving…')}</span>{/if}
     </div>
     {#if assignError}<p class="text-sm text-rose-600 mt-2">{assignError}</p>{/if}
-    <p class="text-xs text-slate-500 mt-2">{$t("Reassigning doesn't change the status. Use the status field below to mark the repair in progress, completed, etc.")}</p>
+    <p class="text-xs text-slate-500 mt-2">{$t('This saves straight away.')}</p>
   </div>
 
   <div class="card p-6 mt-4 max-w-2xl space-y-4">
+    <div>
+      <!-- First in the form, in the same words as the badge at the top. It
+           used to be at the very bottom, worded differently. -->
+      <label class="label" for="st">{$t('Where is it up to?')}</label>
+      <select id="st" class="input" bind:value={form.status}>
+        {#each ['waiting', 'in_progress', 'completed', 'cannot_repair', 'awaiting_return', 'offsite'] as st}
+          <option value={st}>{statusLabel(st)}</option>
+        {/each}
+      </select>
+    </div>
+    {#if goingOffsite}
+      <!-- Before an item leaves the hall, check how to reach the visitor. -->
+      <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200 p-4 space-y-3">
+        <p class="font-medium text-amber-950 flex items-center gap-2"><House size={18} /> {$t('Before the item leaves, check the visitor’s details')}</p>
+        <p class="text-sm text-amber-900">{$t('Read the name and phone number back to the visitor. A wrong digit is hard to find out later, when the item is ready.')}</p>
+        {#if !detail.job.repairerId}
+          <p class="text-sm text-rose-700">{$t('First, use “Assign to repairer” above to choose who is taking it home.')}</p>
+        {:else}
+          <p class="text-sm text-amber-900">{$t('{name} is taking it home.', { name: detail.repairer?.displayName ?? '' })}</p>
+        {/if}
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="label" for="ocn">{$t('Visitor’s name')}</label><input id="ocn" class="input" maxlength="50" bind:value={form.customerName} /></div>
+          <div><label class="label" for="occ">{$t('Phone number or email')}</label><input id="occ" class="input" maxlength="100" bind:value={form.customerContact} /></div>
+        </div>
+        <label class="flex items-start gap-3 text-sm cursor-pointer">
+          <input type="checkbox" class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5" bind:checked={contactChecked} />
+          <span class="text-slate-900">{$t('I have read these details back to the visitor, and they are correct.')}</span>
+        </label>
+      </div>
+    {/if}
     <div class="grid sm:grid-cols-2 gap-3">
       <div><label class="label" for="im">{$t('Item')}</label><input id="im" class="input" bind:value={form.itemDescription} /></div>
       <div><label class="label" for="br">{$t('Brand')}</label><input id="br" class="input" bind:value={form.itemBrand} /></div>
@@ -453,7 +483,7 @@
     </div>
     <div><label class="label" for="ft">{$t('Fault')}</label><textarea id="ft" class="input" rows="3" bind:value={form.faultDescription}></textarea></div>
     <div class="grid sm:grid-cols-2 gap-3">
-      <div><label class="label" for="cn">{$t('Customer')}</label><input id="cn" class="input" bind:value={form.customerName} /></div>
+      <div><label class="label" for="cn">{$t('Visitor')}</label><input id="cn" class="input" bind:value={form.customerName} /></div>
       <div><label class="label" for="cc">{$t('Contact')}</label><input id="cc" class="input" bind:value={form.customerContact} /></div>
     </div>
     <div><label class="label" for="on">{$t('Repair notes')}</label><textarea id="on" class="input" rows="3" bind:value={form.outcomeNotes}></textarea></div>
@@ -509,37 +539,6 @@
             </select>
           </div>
         {/if}
-      </div>
-    {/if}
-    <div>
-      <label class="label" for="st">{$t('Status')}</label>
-      <select id="st" class="input" bind:value={form.status}>
-        <option value="waiting">{$t('Waiting')}</option>
-        <option value="in_progress">{$t('In progress')}</option>
-        <option value="completed">{$t('Completed')}</option>
-        <option value="cannot_repair">{$t('Cannot repair')}</option>
-        <option value="awaiting_return">{$t('Awaiting return')}</option>
-        <option value="offsite">{$t('Offsite (a repairer took it home)')}</option>
-      </select>
-    </div>
-    {#if goingOffsite}
-      <!-- Before an item leaves the hall, check how to reach the visitor. -->
-      <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200 p-4 space-y-3">
-        <p class="font-medium text-amber-950 flex items-center gap-2"><House size={18} /> {$t('Before the item leaves, check the visitor’s details')}</p>
-        <p class="text-sm text-amber-900">{$t('Read the name and phone number back to the visitor. A wrong digit is hard to find out later, when the item is ready.')}</p>
-        {#if !detail.job.repairerId}
-          <p class="text-sm text-rose-700">{$t('First, use “Assign to repairer” above to choose who is taking it home.')}</p>
-        {:else}
-          <p class="text-sm text-amber-900">{$t('{name} is taking it home.', { name: detail.repairer?.displayName ?? '' })}</p>
-        {/if}
-        <div class="grid sm:grid-cols-2 gap-3">
-          <div><label class="label" for="ocn">{$t('Visitor’s name')}</label><input id="ocn" class="input" maxlength="50" bind:value={form.customerName} /></div>
-          <div><label class="label" for="occ">{$t('Phone number or email')}</label><input id="occ" class="input" maxlength="100" bind:value={form.customerContact} /></div>
-        </div>
-        <label class="flex items-start gap-3 text-sm cursor-pointer">
-          <input type="checkbox" class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5" bind:checked={contactChecked} />
-          <span class="text-slate-900">{$t('I have read these details back to the visitor, and they are correct.')}</span>
-        </label>
       </div>
     {/if}
     {#if $cafe?.askSatisfactionEnabled || form.satisfaction !== '' || form.satisfactionComment !== ''}

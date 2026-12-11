@@ -157,7 +157,7 @@
           <span class="font-mono"><span class="text-rose-600">///</span>{venue.what3words.replace(/^\/+/, '').trim()}</span>
           <!-- The explanation is helpful but not essential, so it drops away
                on a phone rather than wrapping to a second line. -->
-          <span class="hidden sm:inline text-slate-400">·</span>
+          <span class="hidden sm:inline text-slate-500">·</span>
           <span class="hidden sm:inline">{$t('pin-precise location')}</span>
         </a>
       {/if}

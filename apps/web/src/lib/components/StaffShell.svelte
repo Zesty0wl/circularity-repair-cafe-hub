@@ -78,7 +78,7 @@
       <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5 text-sm" aria-label={$t('Main')}>
         {#each groups as group}
           <div>
-            <p class="px-3 mb-1 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-400">{$t(group.title)}</p>
+            <p class="px-3 mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">{$t(group.title)}</p>
             {#each group.items as item}
               {@const current = isCurrent(item, pathname)}
               <a
@@ -86,7 +86,7 @@
                 class="flex items-center gap-3 px-3 py-2 rounded-lg {current ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-slate-700 hover:bg-slate-100'}"
                 aria-current={current ? 'page' : undefined}
               >
-                <svelte:component this={item.icon} size={18} class={current ? 'text-brand-700' : 'text-slate-400'} />
+                <svelte:component this={item.icon} size={18} class={current ? 'text-brand-700' : 'text-slate-500'} />
                 {$t(item.label)}
               </a>
             {/each}
@@ -98,10 +98,10 @@
           <p class="font-medium text-slate-900 truncate">{user.displayName}</p>
           <p class="text-xs text-slate-500">{admin ? (user.role === 'super_admin' ? $t('Super admin') : $t('Admin')) : $t('Repairer')}</p>
         </div>
-        <a href="/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"><Globe size={18} class="text-slate-400" /> {$t('View the website')}</a>
-        <button type="button" on:click={signOut} class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"><LogOut size={18} class="text-slate-400" /> {$t('Sign out')}</button>
+        <a href="/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"><Globe size={18} class="text-slate-500" /> {$t('View the website')}</a>
+        <button type="button" on:click={signOut} class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"><LogOut size={18} class="text-slate-500" /> {$t('Sign out')}</button>
         {#if admin}
-          <a href="/admin/settings?tab=about" class="block px-3 pt-2 text-xs text-slate-400 hover:text-slate-600" title={$t('Version, licence and how to update')}>
+          <a href="/admin/settings?tab=about" class="block px-3 pt-2 text-xs text-slate-500 hover:text-slate-600" title={$t('Version, licence and how to update')}>
             Repair Cafe Hub {$cafe?.appVersion ?? ''}
           </a>
         {/if}
@@ -143,11 +143,11 @@
           <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label={$t('Main')}>
             {#each groups as group}
               <div>
-                <p class="px-3 mb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">{$t(group.title)}</p>
+                <p class="px-3 mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">{$t(group.title)}</p>
                 {#each group.items as item}
                   {@const current = isCurrent(item, pathname)}
                   <a href={item.href} class="flex items-center gap-3 px-3 py-3 rounded-lg {current ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-slate-800 hover:bg-slate-100'}" aria-current={current ? 'page' : undefined}>
-                    <svelte:component this={item.icon} size={20} class={current ? 'text-brand-700' : 'text-slate-400'} />
+                    <svelte:component this={item.icon} size={20} class={current ? 'text-brand-700' : 'text-slate-500'} />
                     {$t(item.label)}
                   </a>
                 {/each}
@@ -155,8 +155,8 @@
             {/each}
           </nav>
           <div class="border-t border-slate-200 p-3 space-y-1">
-            <a href="/" class="flex items-center gap-3 px-3 py-3 rounded-lg text-slate-800 hover:bg-slate-100"><Globe size={20} class="text-slate-400" /> {$t('View the website')}</a>
-            <button type="button" on:click={signOut} class="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-slate-800 hover:bg-slate-100"><LogOut size={20} class="text-slate-400" /> {$t('Sign out')}</button>
+            <a href="/" class="flex items-center gap-3 px-3 py-3 rounded-lg text-slate-800 hover:bg-slate-100"><Globe size={20} class="text-slate-500" /> {$t('View the website')}</a>
+            <button type="button" on:click={signOut} class="w-full flex items-center gap-3 px-3 py-3 rounded-lg text-slate-800 hover:bg-slate-100"><LogOut size={20} class="text-slate-500" /> {$t('Sign out')}</button>
           </div>
         </div>
       </div>

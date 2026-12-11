@@ -286,7 +286,7 @@
         {#if expected.length > 5}
           <label class="relative block mt-3">
             <span class="sr-only">{$t('Search by name or item')}</span>
-            <Search size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
             <input class="input pl-9" placeholder={$t('Search by name or item')} bind:value={expectedSearch} />
           </label>
         {/if}
@@ -330,7 +330,7 @@
       <!-- Item type -->
       {#if categories.length}
         <div>
-          <p class="label">{$t('What type of item is it?')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></p>
+          <p class="label">{$t('What type of item is it?')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></p>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-1">
             {#each categories as cat}
               <button
@@ -351,7 +351,7 @@
       <!-- Card number: the number on the card handed to the visitor. -->
       {#if $cafe?.cardNumbersEnabled}
       <div>
-        <p class="label">{$t('Card number')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></p>
+        <p class="label">{$t('Card number')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></p>
         <p class="text-sm text-slate-500 mb-2">{$t('Tap the number on the card you gave the visitor. Numbers already in use are greyed out.')}</p>
         <div class="grid grid-cols-10 gap-1.5">
           {#each CARD_NUMBERS as n}
@@ -372,20 +372,20 @@
       </div>
 
       <div>
-        <label class="label" for="brand">{$t('Brand')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></label>
+        <label class="label" for="brand">{$t('Brand')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></label>
         <input id="brand" class="input" maxlength="100" bind:value={itemBrand} />
       </div>
 
       {#if $cafe?.weighItemsEnabled}
         <div>
-          <label class="label" for="weight">{$t('Weight in kg')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></label>
+          <label class="label" for="weight">{$t('Weight in kg')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></label>
           <input id="weight" type="text" inputmode="decimal" class="input" placeholder={$t('e.g. 1.5')} bind:value={weightKg} />
         </div>
       {/if}
 
       {#if $cafe?.askFirstVisitEnabled}
         <fieldset>
-          <legend class="label">{$t('Is this their first visit?')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></legend>
+          <legend class="label">{$t('Is this their first visit?')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></legend>
           <div class="flex gap-2">
             {#each [[true, 'Yes'], [false, 'No']] as [value, text]}
               <button
@@ -408,7 +408,7 @@
 
       <!-- Photo (optional) -->
       <div>
-        <p class="label">{$t('Photo')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></p>
+        <p class="label">{$t('Photo')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></p>
         <p class="text-sm text-slate-500 mb-2">{$t("A photo helps repairers see what they'll be working on.")}</p>
         {#if photoPreview}
           <div class="flex items-start gap-3">
@@ -422,7 +422,7 @@
 
       <!-- Customer (optional) -->
       <fieldset class="border-t border-slate-200 pt-5">
-        <legend class="text-sm font-semibold text-slate-700">{$t('About the customer')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></legend>
+        <legend class="text-sm font-semibold text-slate-700">{$t('About the customer')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></legend>
         <p class="text-sm text-slate-500 mt-1">{$t('Leave blank to register the item anonymously. The job number is enough to find them.')}</p>
         <div class="mt-4 grid sm:grid-cols-2 gap-4">
           <div>

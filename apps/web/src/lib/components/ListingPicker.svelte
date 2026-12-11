@@ -128,7 +128,7 @@
   <div class="mt-4">
     <label class="label" for="listing-search">{suggestions.length > 0 ? $t('Not in the list? Search') : $t('Search')}</label>
     <div class="relative">
-      <Search size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      <Search size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
       <input
         id="listing-search"
         class="input pl-9"

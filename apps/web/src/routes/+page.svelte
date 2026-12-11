@@ -341,7 +341,7 @@
             {@const p = dateParts(e.date)}
             <div class="group relative card overflow-hidden text-center transition-shadow hover:ring-brand-400">
               {#if i === 0}
-                <span class="absolute top-2 right-2 z-10 rounded-full bg-accent-600 text-white text-[10px] font-bold uppercase tracking-wide px-2 py-0.5">{isToday(e.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
+                <span class="absolute top-2 right-2 z-10 rounded-full bg-accent-600 text-white text-xs font-bold uppercase tracking-wide px-2 py-0.5">{isToday(e.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
               {/if}
               <div class="absolute top-2 left-2 z-10">
                 <!-- Dark, so it reads on the lead tile's solid strip and on

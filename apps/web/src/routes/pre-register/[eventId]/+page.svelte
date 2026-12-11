@@ -233,7 +233,7 @@
             <legend class="text-sm font-semibold text-slate-800">{$t('About the item')}</legend>
             {#if categories.length}
               <div>
-                <p class="label">{$t('What type of item is it?')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></p>
+                <p class="label">{$t('What type of item is it?')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></p>
                 <div class="grid grid-cols-2 gap-2 mt-1">
                   {#each categories as cat}
                     <button
@@ -256,7 +256,7 @@
               <input id="pi" class="input" maxlength="200" placeholder={$t('For example: table lamp, blue')} bind:value={itemDescription} />
             </div>
             <div>
-              <label class="label" for="pb">{$t('Brand and model')} <span class="font-normal text-slate-400">{$t('(optional, but it helps us prepare)')}</span></label>
+              <label class="label" for="pb">{$t('Brand and model')} <span class="font-normal text-slate-500">{$t('(optional, but it helps us prepare)')}</span></label>
               <input id="pb" class="input" maxlength="100" placeholder={$t('For example: Roberts R250')} bind:value={itemBrand} />
             </div>
             <div>

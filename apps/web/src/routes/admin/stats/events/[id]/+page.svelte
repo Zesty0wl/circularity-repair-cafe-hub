@@ -127,7 +127,7 @@
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><CheckCircle2 size={14} /> {$t('Fixed')}</div>
       <p class="text-2xl font-bold mt-1 text-emerald-700">{detail.totals.completedCount}</p>
-      <p class="text-xs text-slate-400 mt-0.5">{$t('{n}% success', { n: detail.totals.successRate })}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('{n}% success', { n: detail.totals.successRate })}</p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><XCircle size={14} /> {$t("Couldn't fix")}</div>
@@ -136,12 +136,12 @@
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Users size={14} /> {$t('Volunteers')}</div>
       <p class="text-2xl font-bold mt-1">{detail.repairers.length}</p>
-      <p class="text-xs text-slate-400 mt-0.5">{$t('took on a repair')}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('took on a repair')}</p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Clock size={14} /> {$t('Avg time')}</div>
       <p class="text-2xl font-bold mt-1">{fmtDuration(detail.totals.avgDurationMin)}</p>
-      <p class="text-xs text-slate-400 mt-0.5">{$t('{time} total', { time: fmtDuration(detail.totals.totalDurationMin) })}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('{time} total', { time: fmtDuration(detail.totals.totalDurationMin) })}</p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Leaf size={14} /> {$t('CO₂ saved')}</div>
@@ -266,7 +266,7 @@
                       {$t(j.categoryName)}
                     </span>
                   {:else}
-                    <span class="text-slate-400">-</span>
+                    <span class="text-slate-500">-</span>
                   {/if}
                 </td>
                 <td class="px-3 py-2 text-slate-600">{j.repairerName ?? '-'}</td>

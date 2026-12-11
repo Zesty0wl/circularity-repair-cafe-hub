@@ -55,6 +55,11 @@ export default {
         paper: '#FBF7EF',
         ink: '#1C2622',
       },
+      // The smallest text is 13 px, not Tailwind's 12 px. Most people who use
+      // the hub are retired, and 12 px labels and hints were hard to read.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.125rem' }],
+      },
       fontFamily: {
         // Body/UI (`sans`) and display headings (`display`) read CSS variables
         // so a cafe can switch typeface; defaults (Circularity Mulish/Fraunces)

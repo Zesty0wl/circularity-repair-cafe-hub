@@ -353,7 +353,7 @@
       <p class="mt-8 text-center text-sm text-slate-500">
         {$t('Keep this page open while you wait. It updates automatically.')}
       </p>
-      <p class="mt-2 text-center text-xs text-slate-400">
+      <p class="mt-2 text-center text-xs text-slate-500">
         {$t('Bookmark this link to check back on your repairs later.')}
       </p>
     {/if}

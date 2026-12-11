@@ -87,7 +87,7 @@
 
 <svelte:head><title>{$t('Plan a session')}</title></svelte:head>
 
-<h1 class="text-2xl font-bold">{$t('Create event')}</h1>
+<h1 class="text-2xl font-bold">{$t('Plan a session')}</h1>
 
 <div class="mt-4 flex gap-2">
   <button class="btn-{mode === 'oneoff' ? 'primary' : 'secondary'}" on:click={() => (mode = 'oneoff')}>{$t('One-off')}</button>

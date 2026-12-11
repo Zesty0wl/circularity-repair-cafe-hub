@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { categoryInk, categoryTint } from '$lib/categoryIcon';
   // Items visitors told us about before a session, soonest session first.
   // A repairer can take one to look into before the day: find the manual, a
   // diagram, a part. Nothing here is a repair yet. It becomes one when the
@@ -160,7 +161,7 @@
                 <PatBadge needed={item.needsPat} />
               </div>
               <p class="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
-                {#if item.category}<span class="rounded px-1.5 py-0.5 font-medium" style="background-color: {item.category.colour}22; color: {item.category.colour}">{$t(item.category.name)}</span>{/if}
+                {#if item.category}<span class="rounded px-1.5 py-0.5 font-medium" style="background-color: {categoryTint(item.category.colour)}; color: {categoryInk(item.category.colour)}">{$t(item.category.name)}</span>{/if}
                 {#if item.itemBrand}<span>{item.itemBrand}</span>{/if}
                 {#if item.customerFirstName}<span>· {item.customerFirstName}</span>{/if}
               </p>

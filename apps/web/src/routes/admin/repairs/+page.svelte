@@ -87,7 +87,7 @@
     // During a session the list changes all the time, so keep it fresh.
     if (active) {
       poll = setInterval(() => {
-        if (document.visibilityState === 'visible' && savingRowId === null) load();
+        if (document.visibilityState === 'visible') load();
       }, 30_000);
     }
   });
@@ -145,30 +145,6 @@
     void saveExport('/api/admin/repairs/export.ords.csv', 'repairs-ords.csv');
   }
 
-  // Repairers + admins (active only) can be assigned a job.
-  $: assignable = users
-    .filter((u) => u.isActive && (u.role === 'repairer' || u.role === 'admin' || u.role === 'super_admin'))
-    .sort((a, b) => a.displayName.localeCompare(b.displayName));
-
-  // Per-row inline reassignment. We don't reload the whole table — just patch
-  // the local row so the dropdown stays responsive on a busy event night.
-  let savingRowId: string | null = null;
-  async function assignRow(row: any, userId: string) {
-    savingRowId = row.id;
-    try {
-      await api(`/api/admin/repairs/${row.id}`, {
-        method: 'PATCH',
-        json: { repairerId: userId || null },
-      });
-      row.repairerId = userId || null;
-      row.repairerName = userId ? (assignable.find((u) => u.id === userId)?.displayName ?? null) : null;
-      data = data; // trigger reactivity
-    } catch (e: any) {
-      alert(e?.message ?? tNow('Could not reassign repair'));
-    } finally {
-      savingRowId = null;
-    }
-  }
 </script>
 
 <svelte:head><title>{$t('All repairs')}</title></svelte:head>
@@ -262,23 +238,23 @@
           <th class="px-3 py-2" aria-sort={checkedInSort}>
             <button class="inline-flex items-center gap-1 font-semibold hover:text-slate-900" on:click={() => sortBy('checkedIn')} title={$t('Sort by when the item was checked in')}>
               {$t('Checked in')}
-              {#if sort === 'newest'}<ArrowDown size={14} />{:else if sort === 'oldest'}<ArrowUp size={14} />{:else}<ArrowUpDown size={14} class="text-slate-400" />{/if}
+              {#if sort === 'newest'}<ArrowDown size={14} />{:else if sort === 'oldest'}<ArrowUp size={14} />{:else}<ArrowUpDown size={14} class="text-slate-500" />{/if}
             </button>
           </th>
           <th class="px-3 py-2" aria-sort={jobSort}>
             <button class="inline-flex items-center gap-1 font-semibold hover:text-slate-900" on:click={() => sortBy('job')} title={$t('Sort by number')}>
               {$t('Number')}
-              {#if sort === 'job_asc'}<ArrowUp size={14} />{:else if sort === 'job_desc'}<ArrowDown size={14} />{:else}<ArrowUpDown size={14} class="text-slate-400" />{/if}
+              {#if sort === 'job_asc'}<ArrowUp size={14} />{:else if sort === 'job_desc'}<ArrowDown size={14} />{:else}<ArrowUpDown size={14} class="text-slate-500" />{/if}
             </button>
           </th>
           <th class="px-3 py-2">
             <button class="inline-flex items-center gap-1 font-semibold hover:text-slate-900" on:click={() => sortBy('waited')} title={$t('Show who has waited longest first')}>
               {$t('Waited')}
-              {#if sort === 'oldest'}<ArrowUp size={14} />{:else}<ArrowUpDown size={14} class="text-slate-400" />{/if}
+              {#if sort === 'oldest'}<ArrowUp size={14} />{:else}<ArrowUpDown size={14} class="text-slate-500" />{/if}
             </button>
           </th>
           <th class="px-3 py-2">{$t('Item')}</th>
-          <th class="px-3 py-2">{$t('Customer')}</th>
+          <th class="px-3 py-2">{$t('Visitor')}</th>
           <th class="px-3 py-2">{$t('Repairer')}</th>
           <th class="px-3 py-2">{$t('Outcome')}</th>
         </tr>
@@ -294,20 +270,10 @@
             </td>
             <td class="px-3 py-2"><a href={`/admin/repairs/${r.id}`} class="font-medium text-slate-900 hover:text-brand-700 hover:underline">{r.itemDescription}</a></td>
             <td class="px-3 py-2">{r.customerName ?? '-'}</td>
-            <td class="px-3 py-2 min-w-[180px]">
-              <select
-                class="input py-1 text-sm w-full"
-                disabled={savingRowId === r.id}
-                value={r.repairerId ?? ''}
-                on:change={(e) => assignRow(r, (e.currentTarget as HTMLSelectElement).value)}
-                title={$t('Assign this repair to a repairer')}
-              >
-                <option value="">{$t('Unassigned')}</option>
-                {#each assignable as u}
-                  <option value={u.id}>{u.displayName}</option>
-                {/each}
-              </select>
-            </td>
+            <!-- Plain text. A dropdown on every row reassigned an item with one
+                 stray choice. Give an item to someone from the Repair queue or
+                 from the item's own page instead. -->
+            <td class="px-3 py-2">{#if r.repairerName}{r.repairerName}{:else}<span class="text-slate-600">{$t('Not taken yet')}</span>{/if}</td>
             <td class="px-3 py-2"><span class="badge badge-{r.status}">{statusLabel(r.status)}</span></td>
           </tr>
         {:else}

@@ -95,7 +95,7 @@
           <input type="checkbox" class="mt-0.5" bind:checked={linuxRepairer} />
           <span class="text-sm">
             <span class="font-medium inline-flex items-center gap-1.5">
-              <Laptop size={14} class={linuxRepairer ? 'text-emerald-600' : 'text-slate-400'} />
+              <Laptop size={14} class={linuxRepairer ? 'text-emerald-600' : 'text-slate-500'} />
               {$t('Helps at Linux sessions')}
             </span>
             <span class="block text-xs text-slate-500">

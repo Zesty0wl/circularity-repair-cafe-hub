@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { categoryInk, categoryTint } from '$lib/categoryIcon';
   // One repair. What it is, what is wrong, the photos, and whatever you can
   // do with it next, which depends on where it has got to:
   //
@@ -289,7 +290,7 @@
             <p class="text-xs text-slate-500 font-mono">{detail.job.jobNumber}</p>
             <h1 class="text-2xl font-bold leading-tight mt-0.5">{detail.job.itemDescription}</h1>
             <p class="text-slate-600 text-sm mt-1">
-              {#if detail.category?.name}<span class="font-medium" style="color: {detail.category.colour}">{$t(detail.category.name)}</span>{/if}
+              {#if detail.category?.name}<span class="font-medium" style="color: {categoryInk(detail.category.colour)}">{$t(detail.category.name)}</span>{/if}
               {#if detail.job.itemBrand}{detail.category?.name ? ' · ' : ''}{detail.job.itemBrand}{/if}
             </p>
           </div>
@@ -300,7 +301,7 @@
         </div>
         <dl class="mt-4 grid sm:grid-cols-2 gap-3 text-sm">
           <div class="flex gap-2 items-start">
-            <User size={16} class="text-slate-400 mt-0.5 shrink-0" />
+            <User size={16} class="text-slate-500 mt-0.5 shrink-0" />
             <div>
               <dt class="text-slate-500">{$t('Visitor')}</dt>
               <dd class="text-slate-900">{detail.job.customerName ?? $t('Not given')}{#if detail.job.customerContact}<span class="block text-slate-600">{detail.job.customerContact}</span>{/if}</dd>
@@ -464,7 +465,7 @@
                         >{$t(r.label)}</button>
                       {/each}
                     </div>
-                    <label class="label mt-3" for="patnotes">{$t('PAT notes')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></label>
+                    <label class="label mt-3" for="patnotes">{$t('PAT notes')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></label>
                     <input id="patnotes" class="input" maxlength="500" placeholder={$t('For example: battery only, or why it failed')} bind:value={patNotes} />
                     <p class="mt-1 text-xs text-slate-500">{$t('Your name and the time are saved with the result.')}</p>
                   </div>
@@ -494,11 +495,11 @@
           {/if}
 
           <div>
-            <label class="label" for="notes">{$t(outcome === 'awaiting_return' ? 'Which part do they need to bring?' : outcome === 'cannot_repair' ? 'Why could it not be fixed?' : outcome === 'offsite' ? 'What is left to do?' : 'Notes')} <span class="font-normal text-slate-400">{$t('(the visitor sees these)')}</span></label>
+            <label class="label" for="notes">{$t(outcome === 'awaiting_return' ? 'Which part do they need to bring?' : outcome === 'cannot_repair' ? 'Why could it not be fixed?' : outcome === 'offsite' ? 'What is left to do?' : 'Notes')} <span class="font-normal text-slate-500">{$t('(the visitor sees these)')}</span></label>
             <textarea id="notes" class="input" rows="3" bind:value={outcomeNotes}></textarea>
           </div>
           <div>
-            <label class="label" for="parts">{$t('Parts used')} <span class="font-normal text-slate-400">{$t('(optional)')}</span></label>
+            <label class="label" for="parts">{$t('Parts used')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></label>
             <input id="parts" class="input" bind:value={partsUsed} />
           </div>
 

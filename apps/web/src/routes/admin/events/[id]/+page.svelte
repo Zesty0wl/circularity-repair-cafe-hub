@@ -193,7 +193,10 @@
         <button class="btn-secondary" on:click={unstart}><Undo2 size={16} /> {detail.event.status === 'active' ? $t('Undo start') : $t('Set back to planned')}</button>
       {/if}
       {#if detail.event.status === 'active'}
-        <button class="btn-danger" on:click={complete}>{$t('End session')}</button>
+        <!-- Outlined, not solid red: during a session it was the loudest
+             button on the page, and ending a session by mistake stops
+             check-in for everyone. It still asks first. -->
+        <button class="btn-danger-outline" on:click={complete}>{$t('End session')}</button>
       {/if}
       <a class="btn-secondary" href={`/admin/events/${id}/gallery`}>
         <Images size={16} /> {$t('Photos')}{#if photoCounts && photoCounts.total > 0}<span class="font-normal text-slate-500"> ({photoCounts.total})</span>{/if}
@@ -259,7 +262,10 @@
         <div class="mt-3 flex flex-wrap gap-2">
           <a href={detail.event.qrCodeUrl} download class="btn-secondary btn-sm"><Download size={14} /> {$t('Download PNG')}</a>
           <a href={`/admin/events/${id}/print`} target="_blank" class="btn-secondary btn-sm"><Printer size={14} /> {$t('Print view')}</a>
-          <button class="btn-ghost btn-sm" on:click={regenerate}><RotateCw size={14} /> {$t('New QR code')}</button>
+          {#if detail.event.status !== 'active'}
+            <!-- Not during a session: the posters on the wall would stop working. -->
+            <button class="btn-ghost btn-sm" on:click={regenerate}><RotateCw size={14} /> {$t('New QR code')}</button>
+          {/if}
         </div>
       {:else}
         <p class="mt-3 text-sm text-slate-500">{$t('QR not yet generated')}</p>
@@ -354,7 +360,7 @@
     <div class="card overflow-x-auto">
       <table class="w-full text-sm">
         <thead class="bg-slate-50 text-left text-slate-600">
-          <tr><th class="px-3 py-2">{$t('Item')}</th><th class="px-3 py-2">{$t('Number')}</th><th class="px-3 py-2">{$t('Customer')}</th><th class="px-3 py-2">{$t('Status')}</th></tr>
+          <tr><th class="px-3 py-2">{$t('Item')}</th><th class="px-3 py-2">{$t('Number')}</th><th class="px-3 py-2">{$t('Visitor')}</th><th class="px-3 py-2">{$t('Status')}</th></tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
           {#each detail.jobs as j}
@@ -375,16 +381,18 @@
   <!-- Rare, final actions live here, away from the everyday buttons at the
        top, so nobody cancels or deletes a session by mistake. Tinted panel,
        no coloured edge (see CLAUDE.md). -->
+  {#if detail.event.status !== 'active'}
   <section class="mt-8 rounded-2xl bg-rose-50 ring-1 ring-rose-200 p-5">
     <h2 class="font-semibold text-rose-900">{$t('Cancel or delete this session')}</h2>
     <p class="mt-1 text-sm text-rose-900/80">{$t('Cancel it if it is not going ahead. It stays in your records and shows as cancelled. Delete it only if you made it by mistake. A session with repairs recorded at it cannot be deleted.')}</p>
     <div class="mt-3 flex flex-wrap gap-2">
-      {#if detail.event.status !== 'cancelled' && detail.event.status !== 'completed'}
+      {#if detail.event.status === 'scheduled'}
         <button class="btn-secondary" on:click={cancel}>{$t('Cancel this session')}</button>
       {/if}
       <button class="btn-danger-outline" on:click={remove}><Trash2 size={16} /> {$t('Delete this session')}</button>
     </div>
   </section>
+  {/if}
 
   {#if showStart}
     <StartSessionDialog

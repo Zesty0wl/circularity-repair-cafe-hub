@@ -195,36 +195,36 @@
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><CalendarDays size={14} /> {$t('Events')}</div>
       <p class="text-2xl font-bold mt-1">{overview.eventCount}</p>
-      <p class="text-xs text-slate-400 mt-0.5">{$t('{n} avg per event', { n: overview.avgRepairsPerEvent })}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('{n} avg per event', { n: overview.avgRepairsPerEvent })}</p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Wrench size={14} /> {$t('Items in')}</div>
       <p class="text-2xl font-bold mt-1">{overview.repairCount}</p>
-      <p class="text-xs text-slate-400 mt-0.5">
+      <p class="text-xs text-slate-500 mt-0.5">
         {$t('{n} fixed', { n: overview.completedCount })}{#if overview.fixedWeightKg > 0}{$t(', weighing {kg} kg', { kg: overview.fixedWeightKg.toFixed(1) })}{/if}
       </p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><CheckCircle2 size={14} /> {$t('Success rate')}</div>
       <p class="text-2xl font-bold mt-1">{overview.successRate}%</p>
-      <p class="text-xs text-slate-400 mt-0.5">
+      <p class="text-xs text-slate-500 mt-0.5">
         {$t("{n} couldn't fix", { n: overview.cannotRepairCount })}{#if overview.satisfactionRate !== null}, {$t('{pct}% satisfied', { pct: overview.satisfactionRate })}{/if}
       </p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Users size={14} /> {$t('Volunteers')}</div>
       <p class="text-2xl font-bold mt-1">{overview.repairerCount}</p>
-      <p class="text-xs text-slate-400 mt-0.5">{$t('took on a repair')}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('took on a repair')}</p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Clock size={14} /> {$t('Avg repair time')}</div>
       <p class="text-2xl font-bold mt-1">{fmtDuration(overview.avgDurationMin)}</p>
-      <p class="text-xs text-slate-400 mt-0.5">{$t('from accept to done')}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('from accept to done')}</p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Leaf size={14} /> {$t('CO₂ saved')}</div>
       <p class="text-2xl font-bold mt-1">{overview.environmentalSavingKg.toFixed(1)}<span class="text-sm font-normal text-slate-500"> kg</span></p>
-      <p class="text-xs text-slate-400 mt-0.5">{$t('est. from completed jobs')}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('est. from completed jobs')}</p>
     </div>
   </div>
 {/if}

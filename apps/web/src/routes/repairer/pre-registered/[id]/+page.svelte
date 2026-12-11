@@ -166,7 +166,7 @@
         </div>
         <dl class="mt-4 grid sm:grid-cols-2 gap-3 text-sm">
           <div class="flex gap-2 items-start">
-            <User size={16} class="text-slate-400 mt-0.5 shrink-0" />
+            <User size={16} class="text-slate-500 mt-0.5 shrink-0" />
             <div>
               <dt class="text-slate-500">{$t('Visitor')}</dt>
               <dd class="text-slate-900">{pre.customerName ?? $t('Not given')}{#if pre.customerContact}<span class="block text-slate-600">{pre.customerContact}</span>{/if}</dd>

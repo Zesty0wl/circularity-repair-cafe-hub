@@ -49,14 +49,14 @@
   }
 </script>
 
-<svelte:head><title>{$t('Events')}</title></svelte:head>
+<svelte:head><title>{$t('Sessions')}</title></svelte:head>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
-  <h1 class="text-2xl font-bold">{$t('Events')}</h1>
+  <h1 class="text-2xl font-bold">{$t('Sessions')}</h1>
   <div class="flex flex-wrap gap-2">
     <!-- For a cafe that ran before it used the hub. See routes/admin/history. -->
     <a href="/admin/history" class="btn-secondary">{$t('Add past sessions')}</a>
-    <a href="/admin/events/new" class="btn-primary">{$t('Create event')}</a>
+    <a href="/admin/events/new" class="btn-primary">{$t('Plan a session')}</a>
   </div>
 </div>
 
@@ -104,7 +104,7 @@
 {/if}
 
 <section class="mt-6">
-  <h2 class="text-lg font-semibold mb-2">{$t('All events')}</h2>
+  <h2 class="text-lg font-semibold mb-2">{$t('All sessions')}</h2>
   <div class="overflow-x-auto card">
     <table class="w-full text-sm">
       <thead class="bg-slate-50 text-left text-slate-600">

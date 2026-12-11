@@ -3072,4 +3072,20 @@ export const fr: Record<string, string> = {
   'Yesterday': 'Hier',
   'Planned': 'Prévue',
   'On now': 'En cours',
+
+  // ── UX pass 2 (December 2026) ──
+  'The camera only works on a secure (https) address. Use "Take a photo" above instead.': 'L’appareil photo ne fonctionne que sur une adresse sécurisée (https). Utilisez plutôt « Prendre une photo » ci-dessus.',
+  'Choose a photo you already took': 'Choisir une photo déjà prise',
+  'Use this computer’s camera': 'Utiliser la caméra de cet ordinateur',
+  'Waiting-room screen': 'Écran de la salle d’attente',
+  'Electrical safety test (PAT)': 'Test de sécurité électrique (PAT)',
+  'Test result': 'Résultat du test',
+  'Notes about the test': 'Remarques sur le test',
+  'Save test result': 'Enregistrer le résultat',
+  'This saves straight away.': 'Cela s’enregistre tout de suite.',
+  'Where is it up to?': 'Où en est-il ?',
+  'An admin can find the current link on the waiting-room screen page, under "Show on a screen".': 'Un administrateur trouvera le lien actuel sur la page de l’écran de la salle d’attente, sous « Afficher sur un écran ».',
+  'Advice for visitors. A short list works well: start each line with “• ”.': 'Conseils pour les visiteurs. Une courte liste convient bien : commencez chaque ligne par « • ».',
+  'Visitors’ names and contact details are deleted this many days after the session.': 'Les noms et coordonnées des visiteurs sont supprimés ce nombre de jours après la séance.',
+  'Visitors’ names and contact details are deleted by themselves after the number of days you set. You can also delete the old details now.': 'Les noms et coordonnées des visiteurs sont supprimés automatiquement après le nombre de jours choisi. Vous pouvez aussi supprimer dès maintenant les anciennes coordonnées.',
 };

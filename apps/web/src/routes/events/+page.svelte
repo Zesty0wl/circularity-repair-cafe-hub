@@ -123,12 +123,12 @@
                button beside it stays a separate control. -->
           <div class="card group relative flex h-full items-center gap-4 overflow-hidden p-4 transition-shadow hover:ring-brand-400">
             {#if i === 0}
-              <span class="absolute top-0 right-0 rounded-tr-2xl rounded-bl-xl bg-accent-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">{isToday(evt.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
+              <span class="absolute top-0 right-0 rounded-tr-2xl rounded-bl-xl bg-accent-600 px-2.5 py-1 text-xs] font-bold uppercase tracking-wide text-white">{isToday(evt.date) ? $t('Today') : $t('Next', undefined, 'badge')}</span>
             {/if}
             <!-- Date tile, flat and in one colour so a column of them reads
                  as a set (the home page tiles use the same treatment). -->
             <div class="shrink-0 w-16 overflow-hidden rounded-xl bg-brand-600 text-white text-center">
-              <div class="bg-black/15 text-[11px] font-bold uppercase tracking-wider py-1">{p.monthShort}</div>
+              <div class="bg-black/15 text-xs font-bold uppercase tracking-wider py-1">{p.monthShort}</div>
               <div class="text-2xl font-bold font-display leading-none py-2">{p.day}</div>
             </div>
             <div class="min-w-0 flex-1">
@@ -161,7 +161,7 @@
               variant="compact"
               class="relative z-10 shrink-0 !bg-brand-50 !text-brand-700 !ring-brand-200 hover:!bg-brand-100"
             />
-            <ChevronRight size={18} class="shrink-0 text-slate-400 transition-colors group-hover:text-brand-600" />
+            <ChevronRight size={18} class="shrink-0 text-slate-500 transition-colors group-hover:text-brand-600" />
           </div>
         {/each}
       </div>
@@ -187,7 +187,7 @@
               <li>
                 <a href={`/events/${evt.id}`} class="flex items-center gap-4 py-3 group focus:outline-none">
                   <div class="shrink-0 w-12 rounded-lg bg-slate-100 py-1.5 text-center">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">{p.monthShort}</div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-600">{p.monthShort}</div>
                     <div class="text-lg font-bold font-display text-slate-700 leading-none">{p.day}</div>
                   </div>
                   <div class="min-w-0 flex-1">
@@ -208,7 +208,7 @@
                       class="shrink-0 h-14 w-20 rounded-lg object-cover ring-1 ring-slate-200"
                     />
                   {/if}
-                  <ChevronRight size={16} class="shrink-0 text-slate-400 transition-colors group-hover:text-brand-600" />
+                  <ChevronRight size={16} class="shrink-0 text-slate-500 transition-colors group-hover:text-brand-600" />
                 </a>
               </li>
             {/each}

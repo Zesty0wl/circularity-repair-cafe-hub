@@ -729,7 +729,7 @@
           {#each howItWorks as step, i}
             <div class="border border-slate-200 rounded-lg p-3 space-y-2">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-mono text-slate-400 w-6">{i + 1}</span>
+                <span class="text-xs font-mono text-slate-500 w-6">{i + 1}</span>
                 <input class="input flex-1" placeholder={$t('Step title')} bind:value={step.title} />
                 <button class="p-2 rounded-lg text-rose-600 hover:bg-rose-50" type="button" on:click={() => howItWorks = howItWorks.filter((_, k) => k !== i)} title={$t('Remove')} aria-label={$t('Remove step')}><Trash2 size={16} /></button>
               </div>
@@ -742,7 +742,7 @@
 
       <section>
         <h2 class="text-lg font-semibold">{$t('What to bring')}</h2>
-        <p class="text-xs text-slate-500 mt-0.5">{$t('Customer guidance. Bullet points work well (start each line with “• ”).')}</p>
+        <p class="text-xs text-slate-500 mt-0.5">{$t('Advice for visitors. A short list works well: start each line with “• ”.')}</p>
         <div class="mt-2 space-y-2">
           <input class="input" placeholder={$t('Heading (e.g. What to bring)')} bind:value={whatToBring.heading} />
           <textarea class="input" rows="5" placeholder={$t('One line per bullet.')} bind:value={whatToBring.body}></textarea>
@@ -866,7 +866,7 @@
           {#each linuxHowItWorks as step, i}
             <div class="border border-slate-200 rounded-lg p-3 space-y-2">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-mono text-slate-400 w-6">{i + 1}</span>
+                <span class="text-xs font-mono text-slate-500 w-6">{i + 1}</span>
                 <input class="input flex-1" placeholder={$t('Step title')} bind:value={step.title} />
                 <button class="p-2 rounded-lg text-rose-600 hover:bg-rose-50" type="button" on:click={() => linuxHowItWorks = linuxHowItWorks.filter((_, k) => k !== i)} title={$t('Remove')} aria-label={$t('Remove step')}><Trash2 size={16} /></button>
               </div>
@@ -1146,7 +1146,7 @@
       <div>
         <label class="label" for="rd">{$t('Data retention period (days)')}</label>
         <input id="rd" class="input w-32" type="number" min="30" max="3650" bind:value={cafe.dataRetentionDays} />
-        <p class="text-xs text-slate-500 mt-1">{$t('Customer PII (name, contact) is purged this many days after the event.')}</p>
+        <p class="text-xs text-slate-500 mt-1">{$t('Visitors’ names and contact details are deleted this many days after the session.')}</p>
       </div>
 
       <section class="pt-4 border-t border-slate-200 space-y-2">
@@ -1255,7 +1255,7 @@
       </section>
 
       <section class="space-y-3 pt-2 border-t">
-        <h2 class="text-lg font-semibold">{$t('Analytics')} <span class="text-xs text-slate-400 font-normal">{$t('(optional)')}</span></h2>
+        <h2 class="text-lg font-semibold">{$t('Analytics')} <span class="text-xs text-slate-500 font-normal">{$t('(optional)')}</span></h2>
         <p class="text-xs text-slate-500 -mt-1">
           {$t('Count your visitors with a privacy-friendly service. Both choices set no cookies, so you do not need a cookie banner. Only one service can run at a time.')}
         </p>
@@ -1344,7 +1344,7 @@
   {#if tab === 'gdpr'}
     <div class="card p-6 mt-4 max-w-2xl space-y-3">
       <h2 class="text-lg font-semibold">{$t('Data retention')}</h2>
-      <p class="text-sm text-slate-600">{$t('Customer-personal data is automatically purged after the configured retention period. You can also trigger an immediate purge of expired data.')}</p>
+      <p class="text-sm text-slate-600">{$t('Visitors’ names and contact details are deleted by themselves after the number of days you set. You can also delete the old details now.')}</p>
       <button class="btn-danger" on:click={purgePii}>{$t('Purge expired PII now')}</button>
     </div>
   {/if}

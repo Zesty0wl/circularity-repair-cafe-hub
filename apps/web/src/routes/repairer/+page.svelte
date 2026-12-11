@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { categoryInk, categoryTint } from '$lib/categoryIcon';
   // The repair queue: the page a repairer lives on during a session.
   //
   // In order of what matters at the table:
@@ -283,11 +284,14 @@
   <header class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
     <div class="min-w-0">
       <p class="kicker flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span> {$t('Session running')}</p>
-      <h1 class="text-2xl md:text-3xl font-bold mt-1 truncate">{data.event.name}</h1>
+      <!-- Wraps rather than being cut off with "…" on a phone. -->
+      <h1 class="text-xl md:text-3xl font-bold mt-1 break-words">{data.event.name}</h1>
       <p class="text-slate-600 text-sm">{data.event.venueName} · {sessionTimes(data.event.startTime, data.event.endTime)}</p>
     </div>
     <div class="flex gap-2 shrink-0">
-      <a href="/repairer/checkin" class="btn-primary"><UserPlus size={18} /> {$t('Check in a visitor')}</a>
+      <!-- The main button for the desk. A repairer's main job is the next
+           item in the list below, so for them it is a quieter button. -->
+      <a href="/repairer/checkin" class={isAdmin ? 'btn-primary' : 'btn-secondary'}><UserPlus size={18} /> {$t('Check in a visitor')}</a>
     </div>
   </header>
 
@@ -451,7 +455,7 @@
               </div>
               <p class="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="font-mono">{j.jobNumber}</span>
-                {#if j.category}<span class="rounded px-1.5 py-0.5 font-medium" style="background-color: {j.categoryColour}22; color: {j.categoryColour}">{$t(j.category)}</span>{/if}
+                {#if j.category}<span class="rounded px-1.5 py-0.5 font-medium" style="background-color: {categoryTint(j.categoryColour)}; color: {categoryInk(j.categoryColour)}">{$t(j.category)}</span>{/if}
                 {#if j.itemBrand}<span>{j.itemBrand}</span>{/if}
                 {#if j.customerName}<span>· {firstName(j.customerName)}</span>{/if}
                 <PatBadge needed={j.needsPat} result={j.patResult} />

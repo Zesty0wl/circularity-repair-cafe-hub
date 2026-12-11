@@ -243,7 +243,7 @@
 {#if askListing && !data?.activeEvent}
   <!-- Quiet by design, like the card below: part of the page, not a dialog. -->
   <section class="card p-5 mb-5 ring-brand-200 bg-brand-50/40 relative">
-    <button class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700" type="button" aria-label={$t('Not now')} on:click={() => answerListing('not_now')}>
+    <button class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-700" type="button" aria-label={$t('Not now')} on:click={() => answerListing('not_now')}>
       <X size={16} />
     </button>
     {#if listingDone}
@@ -273,7 +273,7 @@
 {#if askTelemetry}
   <!-- Quiet by design: a card in the flow of the page, not a dialog over it. -->
   <section class="card p-5 mb-5 ring-brand-200 bg-brand-50/40 relative">
-    <button class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-400 hover:bg-white hover:text-slate-700" type="button" aria-label={$t('Not now')} on:click={dismissTelemetry}>
+    <button class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-700" type="button" aria-label={$t('Not now')} on:click={dismissTelemetry}>
       <X size={16} />
     </button>
     {#if telemetryDone}
@@ -328,8 +328,10 @@
 
           <div class="mt-5 flex flex-wrap gap-2">
             <a href="/repairer/checkin" class="btn-primary btn-sm"><UserPlus size={16} /> {$t('Check in a visitor')}</a>
-            <a href="/admin/board" class="btn-secondary btn-sm"><MonitorPlay size={16} /> {$t('Live board')}</a>
-            <button class="btn-secondary btn-sm" on:click={() => (showScreenLink = true)}><Tv size={16} /> {$t('Show on a screen')}</button>
+            <!-- One button for the screen. The screen's own page has "Show on
+                 a screen" for putting it on a TV, so the dashboard does not
+                 need a second, similar-sounding button. -->
+            <a href="/admin/board" class="btn-secondary btn-sm"><MonitorPlay size={16} /> {$t('Waiting-room screen')}</a>
             {#if confirmEnd}
               <span class="inline-flex items-center gap-2 text-sm">
                 <span class="text-slate-700">{waiting.length + inProgress.length ? $t('{n} still open. End anyway?', { n: waiting.length + inProgress.length }) : $t('End the session?')}</span>
@@ -474,7 +476,7 @@
       <section class="card">
         <div class="px-4 pt-4 pb-2 flex items-center justify-between">
           <h2 class="font-semibold">{$t('Coming up')}</h2>
-          <a href="/admin/events" class="text-sm text-brand-700 hover:underline">{$t('All events')}</a>
+          <a href="/admin/events" class="text-sm text-brand-700 hover:underline">{$t('All sessions')}</a>
         </div>
         {#if data.upcomingEvents?.length}
           <ul class="divide-y divide-slate-100">
@@ -482,7 +484,7 @@
               <li>
                 <a href={`/admin/events/${e.id}`} class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50">
                   <span class="w-12 shrink-0 text-center rounded-lg bg-slate-50 ring-1 ring-slate-200 py-1">
-                    <span class="block text-[0.65rem] uppercase text-slate-500">{shortDate(e.date).split(' ')[0]}</span>
+                    <span class="block text-xs uppercase text-slate-600">{shortDate(e.date).split(' ')[0]}</span>
                     <span class="block text-lg font-bold leading-none">{shortDate(e.date).split(' ')[1]}</span>
                   </span>
                   <span class="min-w-0 flex-1">

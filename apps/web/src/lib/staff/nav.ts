@@ -80,13 +80,13 @@ export function navFor(
   if (!isAdminRole(user)) return [session, mine];
 
   session.items.splice(0, 0, { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard });
-  session.items.push({ href: '/admin/board', label: 'Live board', icon: MonitorPlay });
+  session.items.push({ href: '/admin/board', label: 'Waiting-room screen', icon: MonitorPlay });
   return [
     session,
     {
       title: 'Running the cafe',
       items: [
-        { href: '/admin/events', label: 'Events', icon: Calendar },
+        { href: '/admin/events', label: 'Sessions', icon: Calendar },
         { href: '/admin/repairs', label: 'All repairs', icon: Wrench },
         ...(options.linuxEnabled ? [{ href: '/admin/linux', label: 'Linux installs', icon: Laptop }] : []),
         { href: '/admin/repairers', label: 'Volunteers', icon: Users },

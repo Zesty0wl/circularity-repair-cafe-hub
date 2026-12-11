@@ -315,7 +315,7 @@
   .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; letter-spacing: 0.02em; }
   .item { display: block; font-weight: 700; font-size: 1.2em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em; color: var(--muted); font-size: 0.9em; margin-top: 0.15em; white-space: nowrap; overflow: hidden; }
-  .cat { color: var(--c); background: color-mix(in srgb, var(--c) 13%, white); padding: 0 0.4em; border-radius: 0.3em; font-weight: 600; }
+  .cat { color: color-mix(in srgb, var(--c) 65%, black); background: color-mix(in srgb, var(--c) 13%, white); padding: 0 0.4em; border-radius: 0.3em; font-weight: 600; }
 
   /* Being repaired */
   .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6em; }

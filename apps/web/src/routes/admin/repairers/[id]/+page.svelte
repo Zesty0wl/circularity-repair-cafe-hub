@@ -157,7 +157,7 @@
     </div>
     {#if uploading}<p class="text-xs text-slate-500 mt-2">{$t('Uploading…')}</p>{/if}
     {#if uploadError}<p class="text-xs text-rose-600 mt-2">{uploadError}</p>{/if}
-    <p class="text-xs text-slate-400 mt-3">{$t('JPEG, PNG or WebP. Square photos look best.')}</p>
+    <p class="text-xs text-slate-500 mt-3">{$t('JPEG, PNG or WebP. Square photos look best.')}</p>
   </div>
 
   <div class="card p-6 mt-4 max-w-2xl space-y-4">
@@ -186,7 +186,7 @@
         <input type="checkbox" class="mt-0.5" bind:checked={showOnPublicPage} />
         <span class="text-sm">
           <span class="font-medium inline-flex items-center gap-1.5">
-            {#if showOnPublicPage}<Eye size={14} class="text-emerald-600" />{:else}<EyeOff size={14} class="text-slate-400" />{/if}
+            {#if showOnPublicPage}<Eye size={14} class="text-emerald-600" />{:else}<EyeOff size={14} class="text-slate-500" />{/if}
             {$t('Show on the public Skills & Team page')}
           </span>
           <span class="block text-xs text-slate-500">{$t('When off, their card is hidden and the public profile URL returns "not found".')}</span>
@@ -196,7 +196,7 @@
         <input type="checkbox" class="mt-0.5" bind:checked={showOnHomePage} disabled={!showOnPublicPage} />
         <span class="text-sm">
           <span class="font-medium inline-flex items-center gap-1.5">
-            {#if showOnHomePage && showOnPublicPage}<Eye size={14} class="text-emerald-600" />{:else}<EyeOff size={14} class="text-slate-400" />{/if}
+            {#if showOnHomePage && showOnPublicPage}<Eye size={14} class="text-emerald-600" />{:else}<EyeOff size={14} class="text-slate-500" />{/if}
             {$t('Feature in the home page "Meet our team" strip')}
           </span>
           <span class="block text-xs text-slate-500">
@@ -222,7 +222,7 @@
           <input type="checkbox" class="mt-0.5" bind:checked={linuxRepairer} />
           <span class="text-sm">
             <span class="font-medium inline-flex items-center gap-1.5">
-              <Laptop size={14} class={linuxRepairer ? 'text-emerald-600' : 'text-slate-400'} />
+              <Laptop size={14} class={linuxRepairer ? 'text-emerald-600' : 'text-slate-500'} />
               {$t('Helps at Linux sessions')}
             </span>
             <span class="block text-xs text-slate-500">

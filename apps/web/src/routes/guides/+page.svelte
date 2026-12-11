@@ -127,7 +127,7 @@
 <section class="max-w-5xl mx-auto px-4 pt-10">
   <label class="sr-only" for="guide-search">{$t('Search repair guides')}</label>
   <div class="search-row">
-    <Search size={18} class="shrink-0 text-slate-400" />
+    <Search size={18} class="shrink-0 text-slate-500" />
     <input
       id="guide-search"
       class="search-input"
@@ -144,7 +144,7 @@
       }}
     />
     {#if status === 'loading'}
-      <span class="shrink-0 text-slate-400" aria-label={$t('Searching')}><Loader2 size={18} class="animate-spin" /></span>
+      <span class="shrink-0 text-slate-500" aria-label={$t('Searching')}><Loader2 size={18} class="animate-spin" /></span>
     {/if}
   </div>
 

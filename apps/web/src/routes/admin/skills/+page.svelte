@@ -89,7 +89,7 @@
         on:dragstart={(e) => dragStart(e, c.id)}
         on:dragover={dragOver}
         on:drop={(e) => drop(e, c.id)}>
-      <GripVertical class="cursor-grab text-slate-400" size={16} />
+      <GripVertical class="cursor-grab text-slate-500" size={16} />
       <div class="flex-1 cursor-pointer" on:click={() => rename(c)} on:keydown role="button" tabindex="0">
         <p class="font-semibold">{c.name}</p>
         {#if c.description}<p class="text-xs text-slate-500">{c.description}</p>{/if}

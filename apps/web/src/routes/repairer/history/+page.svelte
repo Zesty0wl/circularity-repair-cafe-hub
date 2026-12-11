@@ -68,7 +68,7 @@
             <p class="text-xs text-slate-500 truncate"><span class="font-mono">{r.jobNumber}</span> · {day(r.eventDate)}{#if r.category} · {$t(r.category)}{/if}</p>
           </div>
           <span class="badge badge-{r.status} shrink-0">{statusLabel(r.status)}</span>
-          <ChevronRight size={16} class="text-slate-400 shrink-0" />
+          <ChevronRight size={16} class="text-slate-500 shrink-0" />
         </a>
       </li>
     {/each}

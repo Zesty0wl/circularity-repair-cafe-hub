@@ -281,13 +281,13 @@
 
         <div class="p-2">
           {#if photo.jobNumber}
-            <p class="text-[11px] font-mono text-slate-400 truncate">{photo.jobNumber}{#if photo.categoryName} · {$t(photo.categoryName)}{/if}</p>
+            <p class="text-xs font-mono text-slate-600 truncate">{photo.jobNumber}{#if photo.categoryName} · {$t(photo.categoryName)}{/if}</p>
           {/if}
-          <p class="text-xs {photo.caption ? 'text-slate-700' : 'text-slate-400 italic'} line-clamp-2 min-h-[2rem]">
+          <p class="text-xs {photo.caption ? 'text-slate-700' : 'text-slate-500 italic'} line-clamp-2 min-h-[2rem]">
             {photo.caption || $t('No description yet')}
           </p>
           {#if photo.uploaderName}
-            <p class="mt-1 text-[11px] text-slate-400 truncate">{$t('Added by {name}', { name: photo.uploaderName })}</p>
+            <p class="mt-1 text-xs text-slate-600 truncate">{$t('Added by {name}', { name: photo.uploaderName })}</p>
           {/if}
           <div class="mt-2 flex items-center gap-1">
             <button
@@ -316,7 +316,7 @@
                 {/if}
               </button>
               <button
-                class="p-1.5 rounded-lg hover:bg-amber-50 disabled:opacity-40 {photo.showOnHome ? 'text-amber-600' : 'text-slate-400'}"
+                class="p-1.5 rounded-lg hover:bg-amber-50 disabled:opacity-40 {photo.showOnHome ? 'text-amber-600' : 'text-slate-500'}"
                 type="button"
                 title={$t(homeToggleLabel)}
                 aria-label={$t(homeToggleLabel)}
@@ -415,7 +415,7 @@
               <p class="text-xs text-slate-500">
                 {$t('Say what is happening in the photo. People who use a screen reader hear this text instead of seeing the photo, and it shows under the photo on the site.')}
               </p>
-              <span class="text-xs text-slate-400 tabular-nums shrink-0">{draftCaption.length}/{MAX_CAPTION}</span>
+              <span class="text-xs text-slate-500 tabular-nums shrink-0">{draftCaption.length}/{MAX_CAPTION}</span>
             </div>
             <p class="mt-2 text-xs h-4">
               {#if savingCaption}

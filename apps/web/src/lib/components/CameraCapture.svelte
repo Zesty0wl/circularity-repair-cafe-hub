@@ -18,7 +18,13 @@
   let errorMsg: string | null = null;
   let fileInput: HTMLInputElement;
 
-  if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+  // Only offered on a laptop or desktop. On a phone or tablet "Take a photo"
+  // already opens the camera, and a third button only added a choice.
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.mediaDevices?.getUserMedia &&
+    !(typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches)
+  ) {
     supportsCamera = true;
   }
 
@@ -27,7 +33,7 @@
     // The in-page camera requires a secure context (HTTPS or localhost).
     // If we're not in one, skip the attempt and tell the user.
     if (typeof window !== 'undefined' && window.isSecureContext === false) {
-      errorMsg = tNow('In-page camera needs a secure (HTTPS) connection. Use the "Take a photo" button above instead.');
+      errorMsg = tNow('The camera only works on a secure (https) address. Use "Take a photo" above instead.');
       supportsCamera = false;
       return;
     }
@@ -171,11 +177,11 @@
         type="button"
         on:click={() => { if (fileInput) { fileInput.removeAttribute('capture'); fileInput.click(); fileInput.setAttribute('capture', 'environment'); } }}
       >
-        {$t('Choose from gallery instead')}
+        {$t('Choose a photo you already took')}
       </button>
       {#if supportsCamera}
         <button class="btn-secondary w-full text-sm" type="button" on:click={start}>
-          {$t('Use in-page camera preview')}
+          {$t('Use this computer’s camera')}
         </button>
       {/if}
       {#if errorMsg}<p class="text-sm text-amber-700">{errorMsg}</p>{/if}

@@ -128,7 +128,7 @@
         {/if}
         <div class="flex items-center gap-4">
           <div class="shrink-0 w-16 rounded-2xl bg-white/15 ring-1 ring-white/20 text-center py-2">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-brand-100">{p.monthShort}</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-brand-100">{p.monthShort}</div>
             <div class="text-3xl font-bold font-display leading-none">{p.day}</div>
           </div>
           <div class="min-w-0">

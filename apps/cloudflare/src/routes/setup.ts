@@ -14,6 +14,7 @@ import {
   suggestListings,
   type NetworkCafe,
 } from '../services/repairCafeNetwork.js';
+import { validationFailed } from '../lib/validation.js';
 
 /**
  * A slug from the wizard, kept only if the directory knows it. When the
@@ -75,11 +76,7 @@ export async function setupRoutes(app: App): Promise<void> {
 
     const parsed = setupCompleteSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({
-        error: 'Validation failed',
-        code: 'validation/failed',
-        details: parsed.error.flatten(),
-      });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -105,7 +102,7 @@ export async function setupRoutes(app: App): Promise<void> {
         address: data.venue.address ?? null,
         postcode: data.venue.postcode ?? null,
         notes: data.venue.notes ?? null,
-        isHomeVenue: true,
+        isHomeVenue: data.venue.isHomeVenue ?? true,
       })
       .returning();
 

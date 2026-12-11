@@ -256,6 +256,8 @@
 
   async function load() {
     cafe = await api('/api/admin/settings');
+    const links = (cafe?.socialLinks ?? {}) as Record<string, string>;
+    socials = { facebook: links.facebook ?? '', twitter: links.twitter ?? '', instagram: links.instagram ?? '' };
     savedGoogleReview = (cafe?.googleReview ?? '').trim();
     if (cafe) cafe.primaryColor = normaliseHex(cafe.primaryColor);
     primaryColorInput = normaliseHex(cafe?.primaryColor);
@@ -313,6 +315,27 @@
   $: googleReviewShort = isMapsShortLink(googleReviewText) && googleReviewText !== savedGoogleReview;
   let profileError = '';
 
+  // The cafe's social media pages, kept as { platform: address }. The three
+  // boxes on this page edit these keys. Any other key is kept as it is.
+  let socials = { facebook: '', twitter: '', instagram: '' };
+
+  /** Add https:// when someone types "facebook.com/ourcafe". */
+  function webAddress(value: string): string {
+    const v = value.trim();
+    if (!v) return '';
+    return /^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, '')}`;
+  }
+
+  function socialLinksToSave(): Record<string, string> {
+    const out: Record<string, string> = { ...((cafe?.socialLinks ?? {}) as Record<string, string>) };
+    for (const key of ['facebook', 'twitter', 'instagram'] as const) {
+      const v = webAddress(socials[key]);
+      if (v) out[key] = v;
+      else delete out[key];
+    }
+    return out;
+  }
+
   async function save() {
     busy = true;
     profileError = '';
@@ -330,8 +353,7 @@
           googleReview: googleReviewText || null,
           repaircafeSlug: cafe.repaircafeSlug || null,
           ordsCountry: cafe.ordsCountry || null,
-          socialFacebook: cafe.socialFacebook || null, socialTwitter: cafe.socialTwitter || null,
-          socialInstagram: cafe.socialInstagram || null,
+          socialLinks: socialLinksToSave(),
         },
       });
       await loadCafe();
@@ -635,9 +657,9 @@
         </div>
       </div>
       <div class="grid sm:grid-cols-3 gap-3">
-        <div><label class="label" for="fb">Facebook</label><input id="fb" class="input" bind:value={cafe.socialFacebook} /></div>
-        <div><label class="label" for="tw">Twitter / X</label><input id="tw" class="input" bind:value={cafe.socialTwitter} /></div>
-        <div><label class="label" for="ig">Instagram</label><input id="ig" class="input" bind:value={cafe.socialInstagram} /></div>
+        <div><label class="label" for="fb">Facebook</label><input id="fb" class="input" type="url" inputmode="url" placeholder="https://facebook.com/…" bind:value={socials.facebook} /></div>
+        <div><label class="label" for="tw">Twitter / X</label><input id="tw" class="input" type="url" inputmode="url" placeholder="https://x.com/…" bind:value={socials.twitter} /></div>
+        <div><label class="label" for="ig">Instagram</label><input id="ig" class="input" type="url" inputmode="url" placeholder="https://instagram.com/…" bind:value={socials.instagram} /></div>
       </div>
 
       <div class="grid sm:grid-cols-2 gap-3 pt-2">

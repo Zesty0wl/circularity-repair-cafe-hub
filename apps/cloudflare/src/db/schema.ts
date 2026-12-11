@@ -101,6 +101,9 @@ export const REPAIR_STATUSES = [
   'completed',
   'cannot_repair',
   'awaiting_return',
+  // A repairer has taken the item home to work on. Plain text in the
+  // database, so adding it needed no migration.
+  'offsite',
   'returned',
 ] as const;
 /** How the visitor said the repair went, asked at the exit. */
@@ -133,6 +136,7 @@ export const cafes = sqliteTable('cafes', {
   /** A Google Place ID or Google link, for "Review us on Google". See shared/reviews.ts. */
   googleReview: text('google_review'),
   contactEmail: text('contact_email'),
+  contactPhone: text('contact_phone'),
   address: text('address'),
   socialLinks: json('social_links').notNull().default({}),
   homePage: json('home_page').notNull().default({}),

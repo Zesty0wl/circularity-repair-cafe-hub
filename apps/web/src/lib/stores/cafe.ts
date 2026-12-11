@@ -48,6 +48,7 @@ export interface CafeInfo {
   bannerUrl: string | null;
   websiteUrl: string | null;
   contactEmail: string | null;
+  contactPhone?: string | null;
   address: string | null;
   socialLinks: Record<string, string>;
   homePage: HomePageContent;

@@ -19,6 +19,7 @@ import { resolveSaving } from '../../services/co2.js';
 import { audit } from '../../utils/audit.js';
 import { env } from '../../env.js';
 import { addMonthsIso, localToday } from '../../lib/dates.js';
+import { validationFailed } from '../../lib/validation.js';
 
 type Range = '3m' | '6m' | '12m' | 'all';
 
@@ -158,11 +159,7 @@ export async function adminLinuxRoutes(app: App): Promise<void> {
     }
     const parsed = linuxInstallCreateSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({
-        error: 'Validation failed',
-        code: 'validation/failed',
-        details: parsed.error.flatten(),
-      });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -228,11 +225,7 @@ export async function adminLinuxRoutes(app: App): Promise<void> {
     }
     const parsed = linuxInstallUpdateSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({
-        error: 'Validation failed',
-        code: 'validation/failed',
-        details: parsed.error.flatten(),
-      });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const [existing] = await db.select().from(linuxInstalls).where(eq(linuxInstalls.id, id)).limit(1);

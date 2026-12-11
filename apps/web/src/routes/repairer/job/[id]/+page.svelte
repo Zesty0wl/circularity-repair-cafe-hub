@@ -4,6 +4,7 @@
   //
   //   waiting                Start this repair
   //   coming back for a part Carry on (the visitor is back)
+  //   taken home (offsite)   Carry on (the item is back)
   //   someone else's         Take over, after a second tap to be sure
   //   yours                  Finish: pick how it went, add notes, save
   //   finished               What happened
@@ -24,7 +25,7 @@
   import PatBadge from '$lib/components/PatBadge.svelte';
   import { clockTime, firstName, minutesBetween, statusLabel, formatDuration } from '$lib/staff/queue';
   import { PAT_RESULTS, type PatResult } from '@circularity/shared';
-  import { ArrowLeft, Camera as CameraIcon, CheckCircle2, ChevronDown, NotebookPen, Package, User, XCircle, Zap } from 'lucide-svelte';
+  import { ArrowLeft, Camera as CameraIcon, CheckCircle2, ChevronDown, House, NotebookPen, Package, User, XCircle, Zap } from 'lucide-svelte';
   import { t, tNow } from '$lib/i18n';
 
   $: id = $page.params.id;
@@ -50,7 +51,7 @@
     preRegistration: { researchNotes: string | null; repairerName: string | null; createdAt: string } | null;
   }
 
-  type Outcome = 'completed' | 'cannot_repair' | 'awaiting_return';
+  type Outcome = 'completed' | 'cannot_repair' | 'awaiting_return' | 'offsite';
 
   let detail: JobDetail | null = null;
   let loadError = '';
@@ -77,6 +78,10 @@
   let patChoice: PatResult | null = null;
   let patNotes = '';
   let changingPat = false;
+  /** The visitor's details, read back to them before an item goes offsite. */
+  let visitorName = '';
+  let visitorContact = '';
+  let contactChecked = false;
 
   $: myId = $auth?.user.id ?? null;
   $: status = detail?.job.status as string | undefined;
@@ -87,6 +92,8 @@
   // The result that will count: one chosen now, or one recorded earlier.
   $: patEffective = patChoice ?? (changingPat ? null : pat?.result ?? null);
   $: patBlocksFix = outcome === 'completed' && patNeeded && (!patEffective || patEffective === 'fail');
+  $: negativeSaving = savings !== '' && savings !== null && savings !== undefined && Number(savings) < 0;
+  $: offsiteBlocked = outcome === 'offsite' && (!visitorContact.trim() || !contactChecked);
 
   async function load() {
     try {
@@ -97,6 +104,8 @@
       if (detail.job.environmentalSavingKg) savings = detail.job.environmentalSavingKg;
       co2FactorId = detail.job.co2FactorId ?? null;
       satisfaction = detail.job.satisfaction ?? '';
+      visitorName = detail.job.customerName ?? '';
+      visitorContact = detail.job.customerContact ?? '';
       if (detail.job.satisfactionComment) satisfactionComment = detail.job.satisfactionComment;
     } catch (err: any) {
       loadError =
@@ -152,6 +161,16 @@
       error = tNow('Choose how it went first.');
       return;
     }
+    if (negativeSaving) {
+      error = tNow('The carbon saving cannot be less than 0 kg.');
+      return;
+    }
+    if (offsiteBlocked) {
+      error = !visitorContact.trim()
+        ? tNow("Add the visitor's phone number or email before the item goes offsite, so you can reach them when it is ready.")
+        : tNow("Read the visitor's details back to them, then tick the box to say they are correct.");
+      return;
+    }
     busy = true;
     error = '';
     try {
@@ -161,9 +180,12 @@
           outcome,
           outcomeNotes: outcomeNotes.trim() || null,
           partsUsed: partsUsed.trim() || null,
-          environmentalSavingKg: savings === '' || savings === null ? null : Number(savings),
+          environmentalSavingKg: savings === '' || savings === null || savings === undefined ? null : Number(savings),
           co2FactorId,
           pat: patNeeded && patChoice ? { result: patChoice, notes: patNotes.trim() || null } : undefined,
+          ...(outcome === 'offsite'
+            ? { customerName: visitorName.trim() || null, customerContact: visitorContact.trim() || null }
+            : {}),
         },
       });
       goto(`/repairer?done=${encodeURIComponent(detail?.job.jobNumber ?? '')}&outcome=${outcome}`);
@@ -231,12 +253,14 @@
     { value: 'completed', label: 'Fixed', hint: 'It works again', icon: CheckCircle2, tone: 'emerald' },
     { value: 'cannot_repair', label: 'Could not fix', hint: 'Say why in the notes', icon: XCircle, tone: 'rose' },
     { value: 'awaiting_return', label: 'Coming back', hint: 'They will bring a part', icon: Package, tone: 'violet' },
+    { value: 'offsite', label: 'Taking it home', hint: 'You will bring it back', icon: House, tone: 'sky' },
   ];
 
   const TONE: Record<string, string> = {
     emerald: 'ring-emerald-500 bg-emerald-50 text-emerald-900',
     rose: 'ring-rose-500 bg-rose-50 text-rose-900',
     violet: 'ring-violet-500 bg-violet-50 text-violet-900',
+    sky: 'ring-sky-500 bg-sky-50 text-sky-900',
   };
 </script>
 
@@ -355,6 +379,14 @@
           <p class="mt-2 text-sm text-slate-600">{$t('When the visitor is back, carry on with the repair here.')}</p>
           <button class="btn-primary w-full mt-4" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('They are back: carry on')}</button>
         </section>
+      {:else if status === 'offsite'}
+        <section class="card p-5">
+          <h2 class="font-semibold flex items-center gap-2"><House size={18} class="text-sky-700" /> {$t('Taken home to work on')}</h2>
+          <p class="mt-1 text-sm text-slate-600">{detail.repairer ? $t('{name} took this home.', { name: detail.repairer.displayName }) : $t('A repairer took this home.')}</p>
+          {#if detail.job.outcomeNotes}<p class="mt-2 text-sm text-slate-700 whitespace-pre-line">{detail.job.outcomeNotes}</p>{/if}
+          <p class="mt-2 text-sm text-slate-600">{$t('When it is back at the cafe, carry on with the repair here.')}</p>
+          <button class="btn-primary w-full mt-4" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('It is back: carry on')}</button>
+        </section>
       {:else if status === 'in_progress' && !isMine}
         <section class="card p-5">
           <h2 class="font-semibold">{$t('{name} is working on this', { name: firstName(detail.repairer?.displayName) || $t('Another repairer') })}</h2>
@@ -371,7 +403,7 @@
       {:else if isMine}
         <section class="card p-5 space-y-4">
           <h2 class="font-semibold">{$t('How did it go?')}</h2>
-          <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label={$t('Outcome')}>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2" role="radiogroup" aria-label={$t('Outcome')}>
             {#each OUTCOMES as o}
               <button
                 type="button"
@@ -441,8 +473,28 @@
             </div>
           {/if}
 
+          {#if outcome === 'offsite'}
+            <!-- Before an item leaves the hall, check how to reach the visitor. -->
+            <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200 p-4 space-y-3">
+              <p class="font-medium text-amber-950">{$t('Before you take it, check the visitor’s details')}</p>
+              <p class="text-sm text-amber-900">{$t('Read the name and phone number back to the visitor. A wrong digit is hard to find out later, when the item is ready.')}</p>
+              <div>
+                <label class="label" for="vname">{$t('Visitor’s name')}</label>
+                <input id="vname" class="input" maxlength="50" bind:value={visitorName} />
+              </div>
+              <div>
+                <label class="label" for="vcontact">{$t('Phone number or email')}</label>
+                <input id="vcontact" class="input" maxlength="100" bind:value={visitorContact} />
+              </div>
+              <label class="flex items-start gap-3 text-sm cursor-pointer">
+                <input type="checkbox" class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5" bind:checked={contactChecked} />
+                <span class="text-slate-900">{$t('I have read these details back to the visitor, and they are correct.')}</span>
+              </label>
+            </div>
+          {/if}
+
           <div>
-            <label class="label" for="notes">{$t(outcome === 'awaiting_return' ? 'Which part do they need to bring?' : outcome === 'cannot_repair' ? 'Why could it not be fixed?' : 'Notes')} <span class="font-normal text-slate-400">{$t('(the visitor sees these)')}</span></label>
+            <label class="label" for="notes">{$t(outcome === 'awaiting_return' ? 'Which part do they need to bring?' : outcome === 'cannot_repair' ? 'Why could it not be fixed?' : outcome === 'offsite' ? 'What is left to do?' : 'Notes')} <span class="font-normal text-slate-400">{$t('(the visitor sees these)')}</span></label>
             <textarea id="notes" class="input" rows="3" bind:value={outcomeNotes}></textarea>
           </div>
           <div>
@@ -474,7 +526,8 @@
                   </div>
                   <div>
                     <label class="label" for="esv">{$t('Or type a figure (kg, optional)')}</label>
-                    <input id="esv" class="input" type="number" step="0.001" min="0" bind:value={savings} />
+                    <input id="esv" class="input" type="number" step="0.001" min="0" max="10000" aria-invalid={negativeSaving} bind:value={savings} />
+                    {#if negativeSaving}<p class="text-sm text-rose-700 mt-1">{$t('The carbon saving cannot be less than 0 kg.')}</p>{/if}
                   </div>
                 </div>
               {/if}
@@ -488,8 +541,8 @@
             </p>
           {/if}
           {#if error}<p class="text-sm text-rose-700">{error}</p>{/if}
-          <button class="btn-primary w-full" disabled={busy || !outcome || patBlocksFix} on:click={finish}>
-            {busy ? $t('Saving…') : outcome === 'awaiting_return' ? $t('Save and pause') : outcome ? $t('Save and finish') : $t('Choose how it went')}
+          <button class="btn-primary w-full" disabled={busy || !outcome || patBlocksFix || negativeSaving || offsiteBlocked} on:click={finish}>
+            {busy ? $t('Saving…') : outcome === 'awaiting_return' ? $t('Save and pause') : outcome === 'offsite' ? $t('Save: I am taking it home') : outcome ? $t('Save and finish') : $t('Choose how it went')}
           </button>
 
           <div class="pt-2 border-t border-slate-100">

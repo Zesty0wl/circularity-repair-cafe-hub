@@ -30,6 +30,7 @@ export async function adminDashboardRoutes(app: App): Promise<void> {
         completed: jobs.filter((j) => j.status === 'completed').length,
         cannot_repair: jobs.filter((j) => j.status === 'cannot_repair').length,
         awaiting_return: jobs.filter((j) => j.status === 'awaiting_return').length,
+        offsite: jobs.filter((j) => j.status === 'offsite').length,
       };
       activeEvent = { ...evt, venueName: activeRows[0].venue.name };
     }
@@ -152,6 +153,24 @@ export async function adminDashboardRoutes(app: App): Promise<void> {
       .orderBy(desc(events.date))
       .limit(20);
 
+    // Items a repairer has taken home. The cafe needs to know where they are,
+    // so they also stay on the dashboard until someone carries on with them.
+    const offsite = await db
+      .select({
+        id: repairJobs.id,
+        jobNumber: repairJobs.jobNumber,
+        itemDescription: repairJobs.itemDescription,
+        customerName: repairJobs.customerName,
+        repairerName: users.displayName,
+        eventDate: events.date,
+      })
+      .from(repairJobs)
+      .innerJoin(events, eq(events.id, repairJobs.eventId))
+      .leftJoin(users, eq(users.id, repairJobs.repairerId))
+      .where(eq(repairJobs.status, 'offsite'))
+      .orderBy(asc(events.date))
+      .limit(20);
+
     return {
       activeEvent,
       activeCounts,
@@ -159,6 +178,7 @@ export async function adminDashboardRoutes(app: App): Promise<void> {
       activeJobs,
       upcomingEvents,
       awaitingReturn,
+      offsite,
       stats: {
         totalRepairs: Number(totalRepairs),
         totalEvents: Number(totalEvents),

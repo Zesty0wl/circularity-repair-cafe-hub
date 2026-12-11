@@ -9,6 +9,7 @@ import { audit } from '../utils/audit.js';
 import { saveValidatedImage } from '../services/imageUpload.js';
 import { randomToken } from '../utils/tokens.js';
 import { env } from '../env.js';
+import { validationFailed } from '../lib/validation.js';
 
 async function loadEventByToken(token: string) {
   const rows = await db
@@ -97,7 +98,7 @@ export async function checkInRoutes(app: App): Promise<void> {
     }
     const parsed = checkInSubmitSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -480,6 +481,7 @@ export async function checkInRoutes(app: App): Promise<void> {
             r.job.status === 'completed' ||
             r.job.status === 'cannot_repair' ||
             r.job.status === 'awaiting_return' ||
+            r.job.status === 'offsite' ||
             r.job.status === 'returned'
               ? r.job.outcomeNotes
               : null,

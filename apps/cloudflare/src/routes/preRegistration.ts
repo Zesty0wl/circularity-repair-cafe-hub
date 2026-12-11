@@ -42,6 +42,7 @@ import {
   closedReason,
   retentionDate,
 } from '../services/preRegistration.js';
+import { validationFailed } from '../lib/validation.js';
 
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
@@ -91,7 +92,7 @@ async function createPreRegistration(
 ): Promise<CreateResult> {
   const parsed = preRegistrationSchema.safeParse(body);
   if (!parsed.success) {
-    return { status: 400, error: { error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() } };
+    return { status: 400, error: validationFailed(parsed.error) };
   }
   const data = parsed.data;
 

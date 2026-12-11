@@ -1,7 +1,14 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { api, download } from '$lib/api';
-  import { t, tNow } from '$lib/i18n';
+  import { dateLocale, t, tNow } from '$lib/i18n';
+  import { formatDuration, minutesBetween, statusLabel, WAIT_TONE_CLASS, waitTone } from '$lib/staff/queue';
+  import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-svelte';
+
+  /** newest, oldest, job_asc or job_desc. The server sorts, so paging works. */
+  type Sort = 'newest' | 'oldest' | 'job_asc' | 'job_desc';
+  let sort: Sort = 'newest';
+  let now = Date.now();
 
   let categories: any[] = [];
   let users: any[] = [];
@@ -24,7 +31,39 @@
     for (const [k, v] of Object.entries(filters)) if (v) params.set(k, v);
     params.set('page', String(pageNum));
     params.set('perPage', '25');
+    if (sort !== 'newest') params.set('sort', sort);
     data = await api(`/api/admin/repairs?${params}`);
+    now = Date.now();
+  }
+
+  /** Click a heading to sort by it. A second click turns the order round. */
+  function sortBy(column: 'checkedIn' | 'job' | 'waited') {
+    if (column === 'job') sort = sort === 'job_asc' ? 'job_desc' : 'job_asc';
+    else if (column === 'waited') sort = 'oldest';
+    else sort = sort === 'newest' ? 'oldest' : 'newest';
+    try {
+      localStorage.setItem('repairs.sort', sort);
+    } catch {
+      /* private browsing */
+    }
+    pageNum = 1;
+    load();
+  }
+  type AriaSort = 'ascending' | 'descending' | 'none';
+  let checkedInSort: AriaSort = 'descending';
+  let jobSort: AriaSort = 'none';
+  $: checkedInSort = sort === 'newest' ? 'descending' : sort === 'oldest' ? 'ascending' : 'none';
+  $: jobSort = sort === 'job_asc' ? 'ascending' : sort === 'job_desc' ? 'descending' : 'none';
+
+  /** How long someone waited for a repairer, or has waited so far. */
+  function waited(r: any): number | null {
+    if (r.status === 'waiting') return minutesBetween(r.createdAt, now);
+    if (r.acceptedAt) return minutesBetween(r.createdAt, new Date(r.acceptedAt).getTime());
+    return null;
+  }
+
+  function clock(iso: string): string {
+    return new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
   }
 
   onMount(async () => {
@@ -37,7 +76,23 @@
     // staff don't have to hunt for it during an event night.
     const active = events.find((e: any) => e.status === 'active');
     if (active) filters.eventId = active.id;
+    try {
+      const saved = localStorage.getItem('repairs.sort');
+      if (saved === 'oldest' || saved === 'job_asc' || saved === 'job_desc') sort = saved;
+    } catch {
+      /* private browsing */
+    }
     load();
+    // During a session the list changes all the time, so keep it fresh.
+    if (active) {
+      poll = setInterval(() => {
+        if (document.visibilityState === 'visible' && savingRowId === null) load();
+      }, 30_000);
+    }
+  });
+  let poll: ReturnType<typeof setInterval> | null = null;
+  onDestroy(() => {
+    if (poll) clearInterval(poll);
   });
 
   function reset() {
@@ -134,6 +189,7 @@
     <option value="completed">{$t('Completed')}</option>
     <option value="cannot_repair">{$t('Cannot repair')}</option>
     <option value="awaiting_return">{$t('Awaiting return')}</option>
+    <option value="offsite">{$t('Offsite')}</option>
   </select>
   <input class="input" type="date" bind:value={filters.from} />
   <input class="input" type="date" bind:value={filters.to} />
@@ -148,8 +204,24 @@
     <table class="w-full text-sm">
       <thead class="bg-slate-50 text-left text-slate-600">
         <tr>
-          <th class="px-3 py-2">{$t('Date')}</th>
-          <th class="px-3 py-2">{$t('Job')}</th>
+          <th class="px-3 py-2" aria-sort={checkedInSort}>
+            <button class="inline-flex items-center gap-1 font-semibold hover:text-slate-900" on:click={() => sortBy('checkedIn')} title={$t('Sort by when the item was checked in')}>
+              {$t('Checked in')}
+              {#if sort === 'newest'}<ArrowDown size={14} />{:else if sort === 'oldest'}<ArrowUp size={14} />{:else}<ArrowUpDown size={14} class="text-slate-400" />{/if}
+            </button>
+          </th>
+          <th class="px-3 py-2" aria-sort={jobSort}>
+            <button class="inline-flex items-center gap-1 font-semibold hover:text-slate-900" on:click={() => sortBy('job')} title={$t('Sort by job number')}>
+              {$t('Job')}
+              {#if sort === 'job_asc'}<ArrowUp size={14} />{:else if sort === 'job_desc'}<ArrowDown size={14} />{:else}<ArrowUpDown size={14} class="text-slate-400" />{/if}
+            </button>
+          </th>
+          <th class="px-3 py-2">
+            <button class="inline-flex items-center gap-1 font-semibold hover:text-slate-900" on:click={() => sortBy('waited')} title={$t('Show who has waited longest first')}>
+              {$t('Waited')}
+              {#if sort === 'oldest'}<ArrowUp size={14} />{:else}<ArrowUpDown size={14} class="text-slate-400" />{/if}
+            </button>
+          </th>
           <th class="px-3 py-2">{$t('Item')}</th>
           <th class="px-3 py-2">{$t('Customer')}</th>
           <th class="px-3 py-2">{$t('Repairer')}</th>
@@ -158,9 +230,13 @@
       </thead>
       <tbody class="divide-y divide-slate-100">
         {#each data.data as r}
+          {@const w = waited(r)}
           <tr>
-            <td class="px-3 py-2 whitespace-nowrap">{r.eventDate}</td>
-            <td class="px-3 py-2 font-mono"><a href={`/admin/repairs/${r.id}`} class="text-brand-700 hover:underline">{r.jobNumber}</a></td>
+            <td class="px-3 py-2 whitespace-nowrap">{r.eventDate} <span class="text-slate-500">{clock(r.createdAt)}</span></td>
+            <td class="px-3 py-2 font-mono whitespace-nowrap"><a href={`/admin/repairs/${r.id}`} class="text-brand-700 hover:underline">{r.jobNumber}</a></td>
+            <td class="px-3 py-2 whitespace-nowrap {r.status === 'waiting' && w !== null ? WAIT_TONE_CLASS[waitTone(w)] : 'text-slate-600'}">
+              {#if w === null}-{:else if r.status === 'waiting'}{$t('{duration} so far', { duration: formatDuration(w) })}{:else}{formatDuration(w)}{/if}
+            </td>
             <td class="px-3 py-2">{r.itemDescription}</td>
             <td class="px-3 py-2">{r.customerName ?? '-'}</td>
             <td class="px-3 py-2 min-w-[180px]">
@@ -177,10 +253,10 @@
                 {/each}
               </select>
             </td>
-            <td class="px-3 py-2"><span class="badge badge-{r.status}">{$t(r.status.replace('_',' '))}</span></td>
+            <td class="px-3 py-2"><span class="badge badge-{r.status}">{statusLabel(r.status)}</span></td>
           </tr>
         {:else}
-          <tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">{$t('No matching repairs')}</td></tr>
+          <tr><td colspan="7" class="px-3 py-6 text-center text-slate-500">{$t('No matching repairs')}</td></tr>
         {/each}
       </tbody>
     </table>

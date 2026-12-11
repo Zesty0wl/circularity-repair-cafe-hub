@@ -26,6 +26,7 @@
     AlertTriangle,
     CalendarPlus,
     ChevronRight,
+    House,
     MonitorPlay,
     Package,
     Play,
@@ -205,6 +206,7 @@
   $: fixed = jobs.filter((j) => j.status === 'completed');
   $: notFixed = jobs.filter((j) => j.status === 'cannot_repair');
   $: paused = jobs.filter((j) => j.status === 'awaiting_return');
+  $: takenHome = jobs.filter((j) => j.status === 'offsite');
   $: overdue = waiting.filter((j) => minutesBetween(j.createdAt, now) >= 30);
   $: typicalRepair = averageRepairMinutes(jobs);
   $: typicalWait = (() => {
@@ -217,6 +219,7 @@
     { label: 'Fixed', n: fixed.length, cls: 'bg-emerald-500' },
     { label: 'Could not fix', n: notFixed.length, cls: 'bg-rose-400' },
     { label: 'Coming back', n: paused.length, cls: 'bg-violet-400' },
+    { label: 'Taken home', n: takenHome.length, cls: 'bg-sky-400' },
   ];
   $: segmentTotal = Math.max(1, segments.reduce((n, s) => n + s.n, 0));
   $: todayPlanned = !data?.activeEvent ? (data?.upcomingEvents ?? []).find((e: any) => isToday(e.date)) ?? null : null;
@@ -494,6 +497,23 @@
           <p class="px-4 pb-4 text-sm text-slate-500">{$t('Nothing planned.')} <a class="underline" href="/admin/events/new">{$t('Plan a session')}</a>.</p>
         {/if}
       </section>
+
+      {#if data.offsite?.length}
+        <section class="card">
+          <h2 class="px-4 pt-4 pb-1 font-semibold flex items-center gap-2"><House size={18} class="text-sky-700" /> {$t('Taken home by repairers')}</h2>
+          <p class="px-4 text-xs text-slate-500">{$t('Offsite until they come back. They stay here until someone carries on with them.')}</p>
+          <ul class="mt-2 divide-y divide-slate-100">
+            {#each data.offsite as j}
+              <li>
+                <a href={`/admin/repairs/${j.id}`} class="block px-4 py-2.5 hover:bg-slate-50">
+                  <span class="block text-sm font-medium truncate">{j.itemDescription}</span>
+                  <span class="block text-xs text-slate-500 truncate">{j.jobNumber} · {shortDate(j.eventDate)}{#if j.repairerName}{' · '}{$t('with {name}', { name: firstName(j.repairerName) })}{/if}{#if j.customerName}{' · '}{$t('for {name}', { name: firstName(j.customerName) })}{/if}</span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
 
       {#if data.awaitingReturn?.length}
         <section class="card">

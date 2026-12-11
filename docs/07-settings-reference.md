@@ -14,18 +14,22 @@ The basics. Used everywhere — header, hero, footer, emails, QR codes.
 | Tagline           | Hero subtitle, default page title for SEO                     |
 | Short description | Below hero on the home page; default meta description         |
 | Contact email     | Footer, contact section                                       |
-| Phone             | Contact section (optional)                                    |
+| Phone             | Footer and Contact page. On a phone, visitors can tap it to call (optional). |
 | Public URL        | **Encoded into every QR code.** Match your reverse-proxy domain. |
 | Donate link       | Shown to visitors after they check in and on their live tracker (optional). |
 | Google reviews    | A link to your cafe from Google Maps, or its Google Place ID (optional). Adds a "Write a review" button to the live tracker and lets you print review cards. See "Google reviews" below. |
 | Your page on repaircafe.org | Your cafe's listing on repaircafe.org (optional). It picks you out on the Worldwide map, and "Repair Cafes near us" is measured from it. Paste the page's address. |
 | Country code      | Your country as 3 letters, such as GBR or FRA. Used in the Open Repair export (optional). |
 | Primary colour    | Buttons, links, accents across the public + admin UI          |
-| Facebook URL      | Footer / contact icon link (optional)                         |
-| Twitter / X URL   | Footer / contact icon link (optional)                         |
-| Instagram URL     | Footer / contact icon link (optional)                         |
+| Facebook URL      | Footer and Contact page icon link (optional). See the note below. |
+| Twitter / X URL   | Footer and Contact page icon link (optional). See the note below. |
+| Instagram URL     | Footer and Contact page icon link (optional). See the note below. |
 | Logo              | Header + hero. Square, JPEG/PNG/WebP. Auto-resized.           |
 | Banner            | Hero background. Wide (~1600×600). Auto-resized.              |
+
+Social media links must be web addresses, such as
+`https://facebook.com/yourcafe`. If you leave out `https://`, the hub adds it
+when you save. To remove a link, empty the box and save.
 
 **Save changes** at the bottom commits this tab. *(Other tabs save
 separately.)*

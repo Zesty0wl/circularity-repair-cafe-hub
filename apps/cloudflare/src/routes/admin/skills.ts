@@ -4,6 +4,7 @@ import { skillCategories } from '../../db/schema.js';
 import { asc, eq } from 'drizzle-orm';
 import { skillCategorySchema } from '@circularity/shared';
 import { audit } from '../../utils/audit.js';
+import { validationFailed } from '../../lib/validation.js';
 
 export async function adminSkillsRoutes(app: App): Promise<void> {
   app.get('/api/admin/skill-categories', async () => {
@@ -14,7 +15,7 @@ export async function adminSkillsRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = skillCategorySchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const [created] = await db.insert(skillCategories).values(parsed.data).returning();
@@ -26,7 +27,7 @@ export async function adminSkillsRoutes(app: App): Promise<void> {
     const { id } = request.params as { id: string };
     const parsed = skillCategorySchema.partial().safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const [updated] = await db.update(skillCategories).set(parsed.data as any).where(eq(skillCategories.id, id)).returning();

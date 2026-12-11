@@ -29,6 +29,8 @@ export function describeActivity(a: any): { who: string | null; rest: string } {
     case 'repair.completed': return { who, rest: tNow('fixed {item}', { item }) };
     case 'repair.cannot_repair': return { who, rest: tNow('could not fix {item}', { item }) };
     case 'repair.awaiting_return': return { who, rest: tNow('paused {item} until the visitor brings a part', { item }) };
+    case 'repair.offsite': return { who, rest: tNow('took {item} home to work on', { item }) };
+    case 'repair.assigned': return { who, rest: tNow('gave {item} to {person}', { item, person: a.metadata?.repairerName ?? tNow('a repairer') }) };
     case 'display.link_replaced': return { who, rest: tNow('replaced the waiting-room screen link') };
     case 'repair.admin_updated': return { who, rest: tNow('updated {item}', { item }) };
     case 'repair.deleted': return { who, rest: tNow('deleted {item}', { item }) };

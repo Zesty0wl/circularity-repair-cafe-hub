@@ -18,6 +18,8 @@
   let admin = { displayName: '', email: '', password: '', confirm: '' };
   let cafe = { name: '', tagline: '', contactEmail: '', websiteUrl: '', description: '' };
   let venue = { name: '', addressLine1: '', addressLine2: '', town: '', postcode: '', notes: '' };
+  /** A cafe that meets in different places has no home venue. */
+  let movesAround = false;
   let publicUrl = '';
 
   // Branding — all optional; unset falls back to the Circularity defaults.
@@ -84,23 +86,51 @@
     return null;
   }
 
-  function emailValid(): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(admin.email);
+  function emailValid(value = admin.email): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+  }
+
+  /** Add https:// when someone types "www.ourcafe.org", and check the result. */
+  function webAddress(value: string): string | null {
+    const v = value.trim();
+    if (!v) return '';
+    const withScheme = /^https?:\/\//i.test(v) ? v : `https://${v}`;
+    try {
+      const url = new URL(withScheme);
+      return url.hostname.includes('.') ? withScheme : null;
+    } catch {
+      return null;
+    }
   }
 
   function next() {
     error = '';
     if (step === 2) {
       if (!admin.displayName.trim()) return (error = tNow('Please enter your name'));
+      if (admin.displayName.trim().length > 100) return (error = tNow('Your name: Use at most {n} characters.', { n: 100 }));
       if (!emailValid()) return (error = tNow('Please enter a valid email'));
       const pe = passwordValid();
       if (pe) return (error = pe);
     }
+    // Check everything the server checks, so "Complete setup" does not fail
+    // at the very end over a box filled in several steps before.
     if (step === 3) {
       if (!cafe.name.trim()) return (error = tNow('Please enter the cafe name'));
+      if (cafe.name.trim().length > 200) return (error = tNow('Cafe name: Use at most {n} characters.', { n: 200 }));
+      if (cafe.contactEmail.trim() && !emailValid(cafe.contactEmail)) {
+        return (error = tNow('Contact email: Enter a valid email address.'));
+      }
+      const site = webAddress(cafe.websiteUrl);
+      if (site === null) return (error = tNow('Website: Enter a full web address that starts with https://'));
+      cafe.websiteUrl = site;
+      if (cafe.description.trim().length > 2000) return (error = tNow('Description: Use at most {n} characters.', { n: 2000 }));
     }
     if (step === 4) {
       if (!venue.name.trim()) return (error = tNow('Please enter your venue name'));
+      if (venue.name.trim().length > 200) return (error = tNow('Venue name: Use at most {n} characters.', { n: 200 }));
+      if (venue.postcode.trim().length > 20) return (error = tNow('Postcode: Use at most {n} characters.', { n: 20 }));
+      if (joinAddress().length > 500) return (error = tNow('Venue address: Use at most {n} characters.', { n: 500 }));
+      if (venue.notes.trim().length > 1000) return (error = tNow('Venue notes: Use at most {n} characters.', { n: 1000 }));
     }
     if (step === 6) {
       if (!publicUrl.trim()) return (error = tNow('Public URL is required'));
@@ -157,6 +187,7 @@
           address: joinAddress() || null,
           postcode: venue.postcode.trim() || null,
           notes: venue.notes.trim() || null,
+          isHomeVenue: !movesAround,
         },
         publicUrl: publicUrl.trim(),
         telemetry: { level: telemetryLevel },
@@ -205,7 +236,7 @@
         </div>
       {:else if step === 1}
         <h1 class="text-2xl font-semibold">{$t('Welcome')}</h1>
-        <p class="mt-3 text-slate-700">{$t("This wizard will set up your repair cafe hub. We'll create your admin account, configure your cafe details and home venue, and have you ready in just a few minutes.")}</p>
+        <p class="mt-3 text-slate-700">{$t('This wizard sets up your repair cafe hub. You will create your admin account, add your cafe details and say where you meet. It takes a few minutes.')}</p>
         <button class="btn-primary mt-8 w-full" on:click={next}>{$t("Let's get started")}</button>
         {#if canImport}
           <div class="mt-6 border-t border-slate-200 pt-6">
@@ -219,7 +250,7 @@
         <div class="mt-6 space-y-4">
           <div>
             <label class="label" for="dn">{$t('Your name')}</label>
-            <input id="dn" class="input" bind:value={admin.displayName} autocomplete="name" />
+            <input id="dn" class="input" maxlength="100" bind:value={admin.displayName} autocomplete="name" />
           </div>
           <div>
             <label class="label" for="em">{$t('Email address')}</label>
@@ -240,7 +271,7 @@
         <div class="mt-6 space-y-4">
           <div>
             <label class="label" for="cn">{$t('Repair cafe name')}</label>
-            <input id="cn" class="input" bind:value={cafe.name} />
+            <input id="cn" class="input" maxlength="200" bind:value={cafe.name} />
           </div>
           <div>
             <label class="label" for="ct">{$t('Tagline (optional)')}</label>
@@ -260,12 +291,19 @@
           </div>
         </div>
       {:else if step === 4}
-        <h1 class="text-2xl font-semibold">{$t('Your home venue')}</h1>
-        <p class="mt-2 text-slate-600">{$t('Where do you usually hold events?')}</p>
+        <h1 class="text-2xl font-semibold">{$t('Where you meet')}</h1>
+        <p class="mt-2 text-slate-600">{$t('Where do you usually hold events? If you meet in different places, add the first one you will use. You can add more venues later, under Venues.')}</p>
         <div class="mt-6 space-y-4">
+          <label class="flex items-start gap-3 text-sm cursor-pointer rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3">
+            <input type="checkbox" class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5" bind:checked={movesAround} />
+            <span>
+              <span class="font-medium text-slate-900">{$t('We move between different venues')}</span>
+              <span class="block text-slate-600">{$t('Then this is not your home venue. Each session shows its own venue on your website.')}</span>
+            </span>
+          </label>
           <div>
             <label class="label" for="vn">{$t('Venue name')}</label>
-            <input id="vn" class="input" bind:value={venue.name} />
+            <input id="vn" class="input" maxlength="200" bind:value={venue.name} />
           </div>
           <div>
             <label class="label" for="va1">{$t('Address line 1')}</label>
@@ -282,7 +320,7 @@
             </div>
             <div>
               <label class="label" for="vp">{$t('Postcode')}</label>
-              <input id="vp" class="input" bind:value={venue.postcode} />
+              <input id="vp" class="input" maxlength="20" bind:value={venue.postcode} />
             </div>
           </div>
           <div>
@@ -374,7 +412,7 @@
         <dl class="mt-6 space-y-2 text-sm">
           <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{$t('Cafe name')}</dt><dd class="font-medium">{cafe.name}</dd></div>
           <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{$t('Admin email')}</dt><dd class="font-medium">{admin.email}</dd></div>
-          <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{$t('Home venue')}</dt><dd class="font-medium">{venue.name}</dd></div>
+          <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{movesAround ? $t('First venue') : $t('Home venue')}</dt><dd class="font-medium">{venue.name}</dd></div>
           <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">repaircafe.org</dt><dd class="font-medium">{listingSlug ? $t('Linked') : notListed ? $t('Not listed yet') : $t('Not chosen')}</dd></div>
           <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{$t('Public URL')}</dt><dd class="font-medium break-all">{publicUrl}</dd></div>
         </dl>

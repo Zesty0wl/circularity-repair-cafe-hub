@@ -5,6 +5,8 @@ import { cafes, co2Factors, events, preRegistrations, repairImages, repairJobs, 
 import { and, asc, count, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { needsPatTest, repairUpdateSchema } from '@circularity/shared';
+import { resolveSaving } from '../../services/co2.js';
+import { offsiteProblem } from '../../services/offsite.js';
 import { cafeFeatures } from '../../services/preRegistration.js';
 import { cardInUse, cardInUseError, holdsCard } from '../../services/cardNumbers.js';
 import { audit } from '../../utils/audit.js';
@@ -12,7 +14,26 @@ import { repairerSummary } from '../../utils/users.js';
 import { deleteImage } from '../../services/imageUpload.js';
 import { env } from '../../env.js';
 import { csvCell } from '../../lib/csv.js';
+import { validationFailed } from '../../lib/validation.js';
 
+
+/**
+ * How the list of repairs is sorted. "oldest" puts whoever has waited longest
+ * at the top, which is what the desk wants during a session. The job number
+ * breaks ties, so the order is the same on every page.
+ */
+function listOrder(sort: string | undefined) {
+  switch (sort) {
+    case 'oldest':
+      return [asc(repairJobs.createdAt), asc(repairJobs.jobNumber)];
+    case 'job_asc':
+      return [asc(repairJobs.jobNumber)];
+    case 'job_desc':
+      return [desc(repairJobs.jobNumber)];
+    default:
+      return [desc(repairJobs.createdAt), desc(repairJobs.jobNumber)];
+  }
+}
 
 export async function adminRepairsRoutes(app: App): Promise<void> {
   app.get('/api/admin/repairs', async (request) => {
@@ -26,6 +47,8 @@ export async function adminRepairsRoutes(app: App): Promise<void> {
       from?: string;
       to?: string;
       search?: string;
+      /** newest (the default), oldest, job_asc or job_desc. */
+      sort?: string;
     };
     const page = Math.max(1, Number(q.page ?? 1));
     const perPage = Math.min(100, Number(q.perPage ?? 25));
@@ -61,6 +84,7 @@ export async function adminRepairsRoutes(app: App): Promise<void> {
         satisfaction: repairJobs.satisfaction,
         cardNumber: repairJobs.cardNumber,
         createdAt: repairJobs.createdAt,
+        acceptedAt: repairJobs.acceptedAt,
         completedAt: repairJobs.completedAt,
         eventId: repairJobs.eventId,
         eventName: events.name,
@@ -74,7 +98,7 @@ export async function adminRepairsRoutes(app: App): Promise<void> {
       .leftJoin(skillCategories, eq(skillCategories.id, repairJobs.itemCategoryId))
       .leftJoin(users, eq(users.id, repairJobs.repairerId))
       .where(whereExpr as any)
-      .orderBy(desc(repairJobs.createdAt))
+      .orderBy(...listOrder(q.sort))
       .limit(perPage)
       .offset(offset);
     return {
@@ -136,7 +160,7 @@ export async function adminRepairsRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = repairUpdateSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -148,6 +172,10 @@ export async function adminRepairsRoutes(app: App): Promise<void> {
         itemCategoryId: repairJobs.itemCategoryId,
         isElectrical: repairJobs.isElectrical,
         patResult: repairJobs.patResult,
+        repairerId: repairJobs.repairerId,
+        customerContact: repairJobs.customerContact,
+        co2FactorId: repairJobs.co2FactorId,
+        environmentalSavingKg: repairJobs.environmentalSavingKg,
       })
       .from(repairJobs)
       .where(eq(repairJobs.id, id))
@@ -155,6 +183,18 @@ export async function adminRepairsRoutes(app: App): Promise<void> {
     if (!existing) {
       reply.code(404).send({ error: 'Repair not found', code: 'repair/not_found' });
       return;
+    }
+    // An item can only go offsite with a repairer to take it, and a way to
+    // reach the visitor when it is ready.
+    if (data.status === 'offsite' && existing.status !== 'offsite') {
+      const problem = offsiteProblem({
+        repairerId: data.repairerId !== undefined ? data.repairerId : existing.repairerId,
+        customerContact: data.customerContact !== undefined ? data.customerContact : existing.customerContact,
+      });
+      if (problem) {
+        reply.code(400).send(problem);
+        return;
+      }
     }
     // While the cafe does PAT tests, an admin follows the same rule as a
     // repairer: an electrical item needs a PAT result before it becomes
@@ -204,6 +244,20 @@ export async function adminRepairsRoutes(app: App): Promise<void> {
     }
     if (data.environmentalSavingKg !== undefined) {
       update.environmentalSavingKg = data.environmentalSavingKg !== null ? String(data.environmentalSavingKg) : null;
+    }
+    // The totals use the carbon saving worked out when the repair was
+    // finished. When the kind of thing, or the typed-in figure, changes here,
+    // work it out again the same way, so the totals follow the edit.
+    const oldKg = existing.environmentalSavingKg === null ? null : Number(existing.environmentalSavingKg);
+    const factorChanged = data.co2FactorId !== undefined && data.co2FactorId !== existing.co2FactorId;
+    const kgChanged = data.environmentalSavingKg !== undefined && data.environmentalSavingKg !== oldKg;
+    if (factorChanged || kgChanged) {
+      const factorId = data.co2FactorId !== undefined ? data.co2FactorId : existing.co2FactorId;
+      const manualKg = data.environmentalSavingKg !== undefined ? data.environmentalSavingKg : oldKg;
+      const saving = await resolveSaving({ factorId, manualKg });
+      update.co2FactorId = factorId;
+      update.co2SavingKg = saving.savingKg === null ? null : String(saving.savingKg);
+      update.co2SavingSource = saving.source;
     }
     if (data.weightKg !== undefined) {
       update.weightKg = data.weightKg !== null ? String(data.weightKg) : null;

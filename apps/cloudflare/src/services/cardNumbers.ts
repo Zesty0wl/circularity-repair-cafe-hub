@@ -6,7 +6,8 @@ import { and, eq, ne } from 'drizzle-orm';
  * The statuses in which a visitor still holds their numbered card. A card is
  * handed back when the item leaves, so a number is only taken while its job
  * is in one of these. The unique index in migrations/0006_session_card_number
- * uses the same list.
+ * uses the same list. An item that goes offsite leaves with a repairer and
+ * the visitor goes home, so they hand their card back.
  */
 export const CARD_OPEN_STATUSES = ['waiting', 'in_progress', 'awaiting_return'] as const;
 

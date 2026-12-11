@@ -120,11 +120,57 @@ When they're done, they pick one of three outcomes:
   environmental savings figure).
 - **Cannot repair** — diagnosed but not fixable today. Notes explain why
   (e.g. "PSU dead, replacement obsolete").
-- **Release back to queue** — couldn't get to it; another volunteer can
-  pick it up.
+- **Release back to queue**: they could not get to it, so another
+  volunteer can pick it up.
+- **Taking it home**: the repairer takes the item home to finish it. See
+  "Items taken home" below.
 
 They can also upload a "during" or "after" photo from the job page —
 useful for documenting the work or for stats reporting.
+
+### Who is free
+
+The **Repairers free** tab on the Repair queue shows who is at the session
+and who is free:
+
+- **Free now**: repairers who are here and not working on anything. It shows
+  how long they have been free, how many items they finished today, and
+  their skills.
+- **Busy**: repairers working on something, with a link to each item.
+- **Not marked as here** (admins only): everyone else. Press **Here today**
+  when someone arrives.
+
+A repairer is marked as here when they start a repair, when someone gives
+them one, or when they press **I am here**. Press **Gone home** when they
+leave, so the desk does not send them more work.
+
+### Giving a repair to someone
+
+Admins see a **Give to…** list on each waiting item in the Repair queue.
+Free repairers are at the top. Choose a name and press **Give**. The item
+moves to *Being repaired* with that repairer, and the activity feed records
+who gave it.
+
+### Items taken home
+
+Sometimes a repairer takes an item home to finish it. Mark it **Taking it
+home** (on the repairer's job page) or **Offsite** (in the status list on
+the admin repair page).
+
+Before the item leaves, the hub asks you to read the visitor's name and
+phone number or email back to them, and to tick a box to say they are
+correct. You cannot save until the item has a repairer, a phone number or
+email, and the box is ticked. A wrong digit is hard to put right later.
+
+Items taken home:
+
+- show in a **Taken home** tab on the Repair queue, and on the dashboard;
+- are not counted as fixed or not fixed until they come back;
+- tell the visitor, on their tracker page, that a repairer has taken the
+  item home and that you will contact them when it is ready.
+
+When the item comes back, open it and press **It is back: carry on**. It
+returns to *Being repaired* and can be finished as normal.
 
 ### Admin overrides
 
@@ -135,6 +181,22 @@ From `/admin/events/<id>` and `/admin/repairs` an admin can:
 - Edit the customer name / contact (e.g. correct a typo before retention
   expires).
 - View the **audit log** entry for any change.
+- Choose what kind of thing an item is, so the hub works out its carbon
+  saving. A figure you type in is used instead. It cannot be less than 0 kg.
+
+When you save changes on an item, the page says **Saved at** with the time,
+and a short **Changes saved** message appears. If you try to leave with
+changes that are not saved, the hub asks first.
+
+On **All repairs**, press a column heading to sort the list:
+
+- **Checked in**: newest or oldest first.
+- **Job**: by job number, up or down.
+- **Waited**: the longest wait first. Items still waiting show how long
+  they have waited so far.
+
+The hub remembers your choice. During a session the list updates every 30
+seconds.
 
 ## After customers leave
 

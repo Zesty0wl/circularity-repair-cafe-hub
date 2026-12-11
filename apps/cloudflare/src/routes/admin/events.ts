@@ -8,6 +8,7 @@ import { generateEventQrPng, qrUrlFor } from '../../services/qrcode.js';
 import { checkInToken } from '../../utils/tokens.js';
 import { audit } from '../../utils/audit.js';
 import { env } from '../../env.js';
+import { validationFailed } from '../../lib/validation.js';
 
 async function regenerateQr(eventId: string): Promise<string | null> {
   const [cafe] = await db.select({ publicUrl: cafes.publicUrl }).from(cafes).limit(1);
@@ -92,7 +93,7 @@ export async function adminEventsRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = oneOffEventSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -408,7 +409,7 @@ export async function adminEventsRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = eventTemplateSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -442,7 +443,7 @@ export async function adminEventsRoutes(app: App): Promise<void> {
     const body = request.body as { regenerate?: 'all_future' | 'none'; data: any };
     const parsed = eventTemplateSchema.partial().safeParse(body?.data);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;

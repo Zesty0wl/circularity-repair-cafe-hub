@@ -1,13 +1,13 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { goto } from '$app/navigation';
-  import { onMount } from 'svelte';
+  import { beforeNavigate, goto } from '$app/navigation';
+  import { onDestroy, onMount } from 'svelte';
   import { api } from '$lib/api';
   import { t, tNow, dateLocale } from '$lib/i18n';
   import { auth } from '$lib/stores/auth';
   import { cafe } from '$lib/stores/cafe';
   import PatBadge from '$lib/components/PatBadge.svelte';
-  import { ArrowLeft, Zap } from 'lucide-svelte';
+  import { ArrowLeft, CheckCircle2, House, Zap } from 'lucide-svelte';
   import { PAT_RESULTS, type PatResult } from '@circularity/shared';
 
   $: id = $page.params.id;
@@ -20,6 +20,18 @@
   let assignError = '';
   let deleting = false;
   let saveError = '';
+  /** When the form was last saved, to say so next to the Save button. */
+  let savedAt: Date | null = null;
+  /** Shown for a few seconds at the bottom of the screen after a save. */
+  let toast = '';
+  let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The form as it was last loaded or saved, to spot unsaved changes. */
+  let savedSnapshot = '';
+  /** Set by whoever is at the desk before an item goes offsite. */
+  let contactChecked = false;
+  /** What kind of thing it is, which the carbon saving is worked out from. */
+  let factors: Array<{ id: string; label: string; category: string; co2eKg: number | null }> = [];
+  let displacementRate = 0.5;
   /** Recording a PAT result from this page. */
   let patChoice: PatResult | null = null;
   let patNotes = '';
@@ -30,7 +42,7 @@
   $: myId = $auth?.user.id ?? null;
   $: status = detail?.job?.status as string | undefined;
   $: isMine = !!detail && detail.job.repairerId === myId && status === 'in_progress';
-  $: canClaim = !!detail && (status === 'waiting' || (status === 'in_progress' && detail.job.repairerId !== myId));
+  $: canClaim = !!detail && (status === 'waiting' || status === 'awaiting_return' || status === 'offsite' || (status === 'in_progress' && detail.job.repairerId !== myId));
   // Repairers + admins can be assigned to a job. We exclude inactive accounts
   // so the dropdown stays short and only shows people who can actually work.
   $: assignableUsers = allUsers
@@ -53,8 +65,58 @@
     satisfaction: '' as '' | 'satisfied' | 'not_satisfied',
     satisfactionComment: '',
     cardNumber: '' as string | number,
+    co2FactorId: '' as string,
     status: 'waiting',
   };
+
+  /**
+   * A number box's value, or null when it is empty. An emptied number box
+   * gives null, not '', and Number(null) is 0. That once saved a carbon
+   * saving of 0 kg, typed in, over the figure worked out for the item.
+   */
+  function numberOrNull(value: unknown): number | null {
+    if (value === '' || value === null || value === undefined) return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  /** The form as text, so an emptied number box matches an empty one. */
+  function snapshot(f: typeof form): string {
+    return JSON.stringify(Object.entries(f).map(([k, v]) => [k, v === null || v === undefined ? '' : String(v)]));
+  }
+  $: dirty = savedSnapshot !== '' && snapshot(form) !== savedSnapshot;
+
+  function showToast(message: string) {
+    toast = message;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (toast = ''), 4000);
+  }
+  onDestroy(() => {
+    if (toastTimer) clearTimeout(toastTimer);
+  });
+
+  // Leaving with unsaved changes loses them, so ask first.
+  let leaving = false;
+  beforeNavigate(({ cancel }) => {
+    if (dirty && !leaving && !confirm(tNow('You have changes that are not saved. Leave this page and lose them?'))) cancel();
+  });
+
+  $: factorGroups = Array.from(
+    factors.reduce((map, f) => {
+      const list = map.get(f.category) ?? [];
+      list.push(f);
+      map.set(f.category, list);
+      return map;
+    }, new Map<string, typeof factors>()),
+  ).map(([name, types]) => ({ name, types }));
+  $: chosenFactor = factors.find((f) => f.id === form.co2FactorId) ?? null;
+  $: estimate = chosenFactor?.co2eKg ? Math.round(chosenFactor.co2eKg * displacementRate * 10) / 10 : null;
+  $: negativeSaving = (numberOrNull(form.environmentalSavingKg) ?? 0) < 0;
+  // Going offsite: a repairer must be taking it, and the visitor's details
+  // must have been read back to them.
+  $: goingOffsite = form.status === 'offsite' && detail?.job.status !== 'offsite';
+  $: offsiteBlocked = goingOffsite && (!detail?.job.repairerId || !form.customerContact.trim() || !contactChecked);
+  $: if (!goingOffsite) contactChecked = false;
 
   /** Fetch the repair again without touching the form, so unsaved edits stay. */
   async function reloadDetail() {
@@ -83,15 +145,41 @@
       satisfaction: detail.job.satisfaction ?? '',
       satisfactionComment: detail.job.satisfactionComment ?? '',
       cardNumber: detail.job.cardNumber ?? '',
+      co2FactorId: detail.job.co2FactorId ?? '',
       status: detail.job.status,
     };
+    savedSnapshot = snapshot(form);
   }
 
-  onMount(load);
+  onMount(async () => {
+    await load();
+    try {
+      const res = await fetch('/api/public/co2-factors');
+      if (!res.ok) return;
+      const body = (await res.json()) as { enabled: boolean; displacementRate: number; factors: typeof factors };
+      if (!body.enabled) return;
+      factors = body.factors;
+      displacementRate = body.displacementRate;
+    } catch {
+      /* the picker just stays hidden */
+    }
+  });
 
   async function save() {
-    busy = true;
     saveError = '';
+    if (negativeSaving) {
+      saveError = tNow('The carbon saving cannot be less than 0 kg.');
+      return;
+    }
+    if (offsiteBlocked) {
+      saveError = !detail?.job.repairerId
+        ? tNow('Choose the repairer who is taking the item home.')
+        : !form.customerContact.trim()
+          ? tNow("Add the visitor's phone number or email before the item goes offsite, so you can reach them when it is ready.")
+          : tNow("Read the visitor's details back to them, then tick the box to say they are correct.");
+      return;
+    }
+    busy = true;
     try {
       await api(`/api/admin/repairs/${id}`, {
         method: 'PATCH',
@@ -101,22 +189,29 @@
           faultDescription: form.faultDescription,
           itemBrand: form.itemBrand || null,
           itemCategoryId: form.categoryId || null,
+          ...(factors.length ? { co2FactorId: form.co2FactorId || null } : {}),
           customerName: form.customerName || null,
           customerContact: form.customerContact || null,
           outcomeNotes: form.outcomeNotes || null,
           partsUsed: form.partsUsed || null,
-          environmentalSavingKg: form.environmentalSavingKg === '' ? null : Number(form.environmentalSavingKg),
-          weightKg: form.weightKg === '' ? null : Number(form.weightKg),
+          environmentalSavingKg: numberOrNull(form.environmentalSavingKg),
+          weightKg: numberOrNull(form.weightKg),
           isFirstVisit: form.firstVisit === 'yes' ? true : form.firstVisit === 'no' ? false : null,
           satisfaction: form.satisfaction || null,
           satisfactionComment: form.satisfactionComment || null,
-          cardNumber: form.cardNumber === '' ? null : Number(form.cardNumber),
+          cardNumber: numberOrNull(form.cardNumber),
         },
       });
       await load();
+      savedAt = new Date();
+      showToast(tNow('Changes saved'));
     } catch (e: any) {
       saveError = e?.message ?? tNow('Could not save this repair');
     } finally { busy = false; }
+  }
+
+  function clock(d: Date): string {
+    return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
   }
 
   // Say whether this one item is electrical, whatever its category says.
@@ -125,6 +220,7 @@
     try {
       await api(`/api/repairer/jobs/${id}/electrical`, { method: 'PATCH', json: { isElectrical: value } });
       await reloadDetail();
+      showToast(tNow('Changes saved'));
     } catch (e: any) {
       patError = e?.message ?? tNow('Could not save that change');
     }
@@ -147,6 +243,7 @@
       patNotes = '';
       changingPat = false;
       await reloadDetail();
+      showToast(tNow('PAT result saved'));
     } catch (e: any) {
       patError = e?.message ?? tNow('Could not save the PAT result');
     } finally {
@@ -178,7 +275,9 @@
         method: 'PATCH',
         json: { repairerId: userId || null },
       });
-      await load();
+      // Only the assignment changed, so keep any other edits in the form.
+      await reloadDetail();
+      showToast(userId ? tNow('Repairer assigned') : tNow('Repairer removed'));
     } catch (e: any) {
       assignError = e?.message ?? tNow('Could not reassign');
     } finally {
@@ -194,6 +293,7 @@
     deleting = true;
     try {
       await api(`/api/admin/repairs/${id}`, { method: 'DELETE' });
+      leaving = true;
       await goto('/admin/repairs');
     } catch (e: any) {
       alert(e?.message ?? tNow('Could not delete repair'));
@@ -216,7 +316,7 @@
     {/if}
     {#if canClaim}
       <button class="btn-primary ml-auto" disabled={claiming} on:click={claim}>
-        {status === 'waiting' ? $t('Claim this repair') : $t('Take over this job')}
+        {status === 'waiting' ? $t('Claim this repair') : status === 'offsite' ? $t('It is back: carry on') : status === 'awaiting_return' ? $t('They are back: carry on') : $t('Take over this job')}
       </button>
     {/if}
   </div>
@@ -351,9 +451,41 @@
       <div><label class="label" for="cc">{$t('Contact')}</label><input id="cc" class="input" bind:value={form.customerContact} /></div>
     </div>
     <div><label class="label" for="on">{$t('Repair notes')}</label><textarea id="on" class="input" rows="3" bind:value={form.outcomeNotes}></textarea></div>
-    <div class="grid sm:grid-cols-2 gap-3">
-      <div><label class="label" for="pa">{$t('Parts used')}</label><input id="pa" class="input" bind:value={form.partsUsed} /></div>
-      <div><label class="label" for="es">{$t('Saving (kg)')}</label><input id="es" class="input" type="number" step="0.001" bind:value={form.environmentalSavingKg} /></div>
+    <div><label class="label" for="pa">{$t('Parts used')}</label><input id="pa" class="input" bind:value={form.partsUsed} /></div>
+    <!-- The carbon saving, the same choices a repairer has when they finish. -->
+    <div class="rounded-xl ring-1 ring-slate-200 p-4 space-y-3">
+      <p class="font-medium text-slate-900">{$t('Carbon saving')}</p>
+      {#if factors.length}
+        <div>
+          <label class="label" for="ctype">{$t('What kind of thing is it?')}</label>
+          <select id="ctype" class="input" bind:value={form.co2FactorId}>
+            <option value="">{$t('Not recorded')}</option>
+            {#each factorGroups as group}
+              <optgroup label={$t(group.name)}>
+                {#each group.types as type (type.id)}
+                  <option value={type.id}>{$t(type.label)}</option>
+                {/each}
+              </optgroup>
+            {/each}
+          </select>
+          <p class="text-xs text-slate-500 mt-1">
+            {#if estimate !== null}{$t('This gives about {n} kg.', { n: estimate })} {:else if chosenFactor}{$t('There is no figure for this kind of thing.')} {/if}
+            <a class="underline" href="/about#carbon" target="_blank">{$t('How the figure is worked out')}</a>
+          </p>
+        </div>
+      {/if}
+      <div>
+        <label class="label" for="es">{factors.length ? $t('Or type a figure (kg, optional)') : $t('Saving (kg)')}</label>
+        <input id="es" class="input" type="number" min="0" max="10000" step="0.001" aria-invalid={negativeSaving} bind:value={form.environmentalSavingKg} />
+        {#if negativeSaving}
+          <p class="text-sm text-rose-700 mt-1">{$t('The carbon saving cannot be less than 0 kg.')}</p>
+        {:else if factors.length}
+          <p class="text-xs text-slate-500 mt-1">{$t('A figure you type in is used instead of the one worked out from the kind of thing.')}</p>
+        {/if}
+      </div>
+      {#if detail.job.co2SavingKg !== null && detail.job.co2SavingKg !== undefined && !dirty}
+        <p class="text-sm text-slate-600">{detail.job.co2SavingSource === 'manual' ? $t('Recorded: {n} kg, typed in.', { n: Number(detail.job.co2SavingKg) }) : $t('Recorded: {n} kg, worked out from the kind of thing.', { n: Number(detail.job.co2SavingKg) })}</p>
+      {/if}
     </div>
     <!-- Shown while the cafe asks for them, or when this repair already has an answer. -->
     {#if $cafe?.weighItemsEnabled || $cafe?.askFirstVisitEnabled || form.weightKg !== '' || form.firstVisit !== ''}
@@ -381,8 +513,29 @@
         <option value="completed">{$t('Completed')}</option>
         <option value="cannot_repair">{$t('Cannot repair')}</option>
         <option value="awaiting_return">{$t('Awaiting return')}</option>
+        <option value="offsite">{$t('Offsite (a repairer took it home)')}</option>
       </select>
     </div>
+    {#if goingOffsite}
+      <!-- Before an item leaves the hall, check how to reach the visitor. -->
+      <div class="rounded-xl bg-amber-50 ring-1 ring-amber-200 p-4 space-y-3">
+        <p class="font-medium text-amber-950 flex items-center gap-2"><House size={18} /> {$t('Before the item leaves, check the visitor’s details')}</p>
+        <p class="text-sm text-amber-900">{$t('Read the name and phone number back to the visitor. A wrong digit is hard to find out later, when the item is ready.')}</p>
+        {#if !detail.job.repairerId}
+          <p class="text-sm text-rose-700">{$t('First, use “Assign to repairer” above to choose who is taking it home.')}</p>
+        {:else}
+          <p class="text-sm text-amber-900">{$t('{name} is taking it home.', { name: detail.repairer?.displayName ?? '' })}</p>
+        {/if}
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div><label class="label" for="ocn">{$t('Visitor’s name')}</label><input id="ocn" class="input" maxlength="50" bind:value={form.customerName} /></div>
+          <div><label class="label" for="occ">{$t('Phone number or email')}</label><input id="occ" class="input" maxlength="100" bind:value={form.customerContact} /></div>
+        </div>
+        <label class="flex items-start gap-3 text-sm cursor-pointer">
+          <input type="checkbox" class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5" bind:checked={contactChecked} />
+          <span class="text-slate-900">{$t('I have read these details back to the visitor, and they are correct.')}</span>
+        </label>
+      </div>
+    {/if}
     {#if $cafe?.askSatisfactionEnabled || form.satisfaction !== '' || form.satisfactionComment !== ''}
     <div class="grid sm:grid-cols-2 gap-3">
       <div>
@@ -397,7 +550,14 @@
     </div>
     {/if}
     {#if saveError}<p class="text-sm text-rose-700">{saveError}</p>{/if}
-    <div class="flex justify-end"><button class="btn-primary" on:click={save} disabled={busy}>{$t('Save')}</button></div>
+    <div class="flex flex-wrap items-center justify-end gap-3">
+      {#if dirty}
+        <p class="text-sm text-amber-800">{$t('You have changes that are not saved yet.')}</p>
+      {:else if savedAt}
+        <p class="text-sm text-emerald-700 flex items-center gap-1.5"><CheckCircle2 size={16} /> {$t('Saved at {time}.', { time: clock(savedAt) })}</p>
+      {/if}
+      <button class="btn-primary" on:click={save} disabled={busy || negativeSaving || offsiteBlocked}>{busy ? $t('Saving…') : $t('Save changes')}</button>
+    </div>
   </div>
 
   {#if detail.images?.length}
@@ -425,3 +585,12 @@
     </div>
   </section>
 {/if}
+
+<!-- Says a save worked, wherever on the page you are. -->
+<div class="fixed inset-x-0 bottom-4 z-50 flex justify-center pointer-events-none" role="status" aria-live="polite">
+  {#if toast}
+    <p class="pointer-events-auto rounded-xl bg-emerald-700 text-white px-4 py-2.5 shadow-lg flex items-center gap-2 text-sm font-medium">
+      <CheckCircle2 size={18} /> {toast}
+    </p>
+  {/if}
+</div>

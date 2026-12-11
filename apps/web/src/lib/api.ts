@@ -205,8 +205,17 @@ async function handleResponse<T>(res: Response): Promise<T> {
     // The hub writes its messages in English. Show them in the visitor's
     // language when the dictionary has them. A message with a value inside it
     // also comes as a template with {placeholders} and the values (params).
-    const message =
-      typeof errBody?.template === 'string' && errBody?.params && typeof errBody.params === 'object'
+    // A form the server could not accept says which field is wrong and what
+    // is wrong with it, so both parts can be translated.
+    const problem =
+      errBody?.code === 'validation/failed' && typeof errBody?.problem === 'string'
+        ? tNow(errBody.problem, errBody.problemParams ?? undefined)
+        : null;
+    const message = problem
+      ? typeof errBody.field === 'string'
+        ? tNow('{field}: {problem}', { field: tNow(errBody.field), problem })
+        : problem
+      : typeof errBody?.template === 'string' && errBody?.params && typeof errBody.params === 'object'
         ? tNow(errBody.template, errBody.params)
         : tNow(errBody?.error || res.statusText);
     const err: ApiError = Object.assign(new Error(message), {

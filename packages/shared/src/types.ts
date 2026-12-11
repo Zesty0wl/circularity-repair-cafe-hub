@@ -1,13 +1,16 @@
 export type UserRole = 'super_admin' | 'admin' | 'repairer';
 
 // `awaiting_return` means the repair is paused: the visitor is coming back
-// with a part at a later session. It is an open state, not a finished one.
+// with a part at a later session. `offsite` means a repairer has taken the
+// item home to work on, and will bring it back. Both are open states, not
+// finished ones.
 export type RepairStatus =
   | 'waiting'
   | 'in_progress'
   | 'completed'
   | 'cannot_repair'
   | 'awaiting_return'
+  | 'offsite'
   | 'returned';
 
 export type EventStatus = 'scheduled' | 'active' | 'completed' | 'cancelled';
@@ -22,6 +25,7 @@ export interface PublicCafe {
   bannerUrl: string | null;
   websiteUrl: string | null;
   contactEmail: string | null;
+  contactPhone?: string | null;
   address: string | null;
   socialLinks: Record<string, string>;
   primaryColor: string | null;

@@ -2,6 +2,62 @@
 
 Notable changes to the Repair Café Hub. Newest first.
 
+## 1.19.0 (11 December 2026)
+
+This release comes from testers' feedback.
+
+### Added
+
+- **Items taken home.** A repairer can now take an item home to finish it.
+  Choose **Taking it home** on the job page, or **Offsite** in the status
+  list on the admin repair page. Before the item leaves, the hub asks you to
+  read the visitor's name and phone number or email back to them, and to
+  tick a box to say they are correct. Items taken home have their own
+  **Taken home** tab on the Repair queue and a card on the dashboard. They
+  are not counted as fixed or not fixed until they come back. The visitor's
+  tracker says a repairer has taken the item home. When it comes back,
+  press **It is back: carry on**.
+- **See who is free.** The Repair queue has a new **Repairers free** tab. It
+  shows who is free now and for how long, who is busy and with what, and
+  each person's skills. Repairers are marked as here when they start a
+  repair, or with **I am here**. Admins can mark people as here or gone
+  home.
+- **Give a repair to someone from the queue.** Admins can choose a repairer
+  from **Give to…** on any waiting item. Free repairers are listed first.
+- **Sort All repairs** by job number (up or down), by check-in time, or by
+  how long items have waited. Waiting items show how long they have waited
+  so far. The list updates itself during a session.
+- **Carbon saving on the admin repair page.** Choose what kind of thing an
+  item is and the hub works out its carbon saving, as it does on the
+  repairer's page. A typed figure is still used instead.
+- **Your phone number** now shows in the footer and on the Contact page.
+
+### Changed
+
+- **Saving an item shows that it saved.** The admin repair page shows
+  "Saved at" with the time and a short **Changes saved** message. It warns
+  you if you try to leave with changes that are not saved.
+- **Date cards on the home page** now open that session's page, not the
+  full list of events.
+- **Setup no longer needs a home venue.** Tick **We move between different
+  venues** and the venue you enter is saved without being your home venue.
+- **Clearer error messages.** "Validation failed" now says which field is
+  wrong and what to do, for example "Website: Enter a full web address that
+  starts with https://". The setup wizard checks each step before moving on,
+  and adds `https://` to a website if you leave it out.
+
+### Fixed
+
+- Facebook, Instagram and X links, and the phone number, in **Settings**,
+  **Cafe profile** were not saved. They now save, and `https://` is added
+  to a link if you leave it out.
+- A carbon saving can no longer be less than 0 kg.
+
+### Updating
+
+The update adds one column to the database (the cafe's phone number). It
+runs by itself the first time the hub starts.
+
 ## 1.18.2 (16 November 2026)
 
 ### Changed

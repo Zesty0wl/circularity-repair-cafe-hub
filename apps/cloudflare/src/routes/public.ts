@@ -42,6 +42,7 @@ export async function publicRoutes(app: App): Promise<void> {
       bannerUrl: cafe.bannerUrl,
       websiteUrl: cafe.websiteUrl,
       contactEmail: cafe.contactEmail,
+      contactPhone: cafe.contactPhone,
       address: cafe.address,
       socialLinks: cafe.socialLinks,
       homePage: cafe.homePage,

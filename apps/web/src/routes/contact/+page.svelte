@@ -5,7 +5,7 @@
   import SiteFooter from '$lib/components/SiteFooter.svelte';
   import PageHeader from '$lib/components/PageHeader.svelte';
   import AddToCalendar from '$lib/components/AddToCalendar.svelte';
-  import { Mail, MapPin, Navigation, Locate, Car, Accessibility, Info, Globe, CalendarDays, Clock, Heart } from 'lucide-svelte';
+  import { Mail, Phone, MapPin, Navigation, Locate, Car, Accessibility, Info, Globe, CalendarDays, Clock, Heart } from 'lucide-svelte';
   import { t, dateLocale } from '$lib/i18n';
   import type { PageData } from './$types';
 
@@ -116,6 +116,15 @@
       <p class="kicker">{$t('Email us')}</p>
       <p class="mt-2 inline-flex items-center gap-2 text-xl font-semibold text-brand-700">
         <Mail size={20} /> {$cafe.contactEmail}
+      </p>
+    </a>
+  {/if}
+
+  {#if $cafe?.contactPhone}
+    <a href="tel:{$cafe.contactPhone.replace(/[^\d+]/g, '')}" class="card-link p-6" on:click={() => track('contact', { place: 'contact page phone' })}>
+      <p class="kicker">{$t('Call us')}</p>
+      <p class="mt-2 inline-flex items-center gap-2 text-xl font-semibold text-brand-700">
+        <Phone size={20} /> {$cafe.contactPhone}
       </p>
     </a>
   {/if}

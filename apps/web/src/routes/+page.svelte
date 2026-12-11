@@ -347,7 +347,8 @@
                      the tinted strips of the tiles that follow it. -->
                 <AddToCalendar event={e} variant="compact" class="!bg-brand-800/90 !text-white !ring-white/20 hover:!bg-brand-800" />
               </div>
-              <a href="/events" class="block">
+              <!-- Each date opens its own event page, with the details for that day. -->
+              <a href={`/events/${e.id}`} class="block" aria-label={$t('{name}, {date}', { name: e.name, date: `${p.weekdayLong} ${p.day} ${p.monthShort}` })}>
                 <!-- The next date keeps the solid brand strip; later dates use
                      a tint, so one tile leads and the rest support it. -->
                 <div

@@ -22,7 +22,7 @@ The wizard collects:
 | ---- | ---------------- |
 | 1    | Your **name, email, password** (your super-admin account) |
 | 2    | Your cafe's **name, tagline, and short description** |
-| 3    | Your **home venue**: name, address, postcode |
+| 3    | **Where you meet**: the name, address and postcode of a venue. If you move between venues, tick **We move between different venues**. The venue is then saved without being your home venue. |
 | 4    | Your cafe's **page on repaircafe.org**, if it has one (see below) |
 | 5    | The **public URL** people will use to reach the site |
 | 6    | Your **brand colour and fonts** (optional) |
@@ -37,8 +37,12 @@ cannot be reached, skip the step: the hub asks again on your dashboard later.
 Passwords must be at least 10 characters with at least one uppercase letter,
 one lowercase letter and one digit.
 
+Each step checks what you typed before you move on. If something is wrong,
+the message names the field, for example "Contact email: Enter a valid email
+address." You can type a website without `https://`: the wizard adds it.
+
 When you click **Finish**, the system creates your user, your cafe record,
-your home venue, and seeds 10 default skill categories you can edit later.
+your first venue, and seeds 10 default skill categories you can edit later.
 
 ## What just got created
 
@@ -47,8 +51,10 @@ After the wizard, the database has:
 - **One user**: you, with the role `super_admin`.
 - **One cafe row**: name, tagline, description and contact details from the
   wizard. Most other fields are blank, ready for you to fill in.
-- **One venue**: your home venue, which will be the default location for
-  every event you create.
+- **One venue**: the venue you entered. If you did not tick **We move
+  between different venues**, it is your home venue and the default location
+  for every event you create. You can add more venues, and change which one
+  is home, under **Venues**.
 - **Ten skill categories**: Electronics, Small appliances, Clothing &
   textiles, Bicycles, Furniture & wood, Toys, Tools, Jewellery, Books & paper,
   Other. You can rename, hide, reorder or delete any of these in

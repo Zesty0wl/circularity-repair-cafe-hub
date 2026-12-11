@@ -4,6 +4,7 @@ import { venues } from '../../db/schema.js';
 import { asc, eq, ne } from 'drizzle-orm';
 import { venueSchema } from '@circularity/shared';
 import { audit } from '../../utils/audit.js';
+import { validationFailed } from '../../lib/validation.js';
 
 export async function adminVenuesRoutes(app: App): Promise<void> {
   app.get('/api/admin/venues', async () => {
@@ -14,7 +15,7 @@ export async function adminVenuesRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = venueSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -46,7 +47,7 @@ export async function adminVenuesRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = venueSchema.partial().safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;

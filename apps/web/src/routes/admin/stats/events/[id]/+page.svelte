@@ -7,7 +7,7 @@
   import { ArrowLeft, Wrench, CheckCircle2, XCircle, PackageX, Hourglass, Clock, Users, Leaf, Laptop } from 'lucide-svelte';
   import { t, tNow } from '$lib/i18n';
 
-  type Status = 'waiting' | 'in_progress' | 'completed' | 'cannot_repair' | 'awaiting_return' | 'returned';
+  type Status = 'waiting' | 'in_progress' | 'completed' | 'cannot_repair' | 'awaiting_return' | 'offsite' | 'returned';
 
   interface Detail {
     event: {
@@ -87,6 +87,7 @@
       case 'completed': return tNow('Fixed');
       case 'cannot_repair': return tNow("Couldn't fix");
       case 'awaiting_return': return tNow('Awaiting return');
+      case 'offsite': return tNow('Offsite');
       case 'returned': return tNow('Returned');
     }
   }

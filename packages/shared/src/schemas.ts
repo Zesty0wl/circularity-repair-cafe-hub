@@ -1,5 +1,15 @@
 import { z } from 'zod';
 
+/**
+ * Zod's own message for an issue. The server uses it to tell a message a
+ * schema wrote itself from Zod's default one (apps/cloudflare/src/lib/validation.ts).
+ */
+export function zodDefaultMessage(issue: z.ZodIssue): string {
+  return z.defaultErrorMap(issue as z.ZodIssueOptionalMessage, { defaultError: '', data: undefined }).message;
+}
+
+export type { ZodError, ZodIssue } from 'zod';
+
 export const passwordSchema = z
   .string()
   .min(10, 'Password must be at least 10 characters')
@@ -75,6 +85,9 @@ export const setupCompleteSchema = z.object({
     address: z.string().max(500).optional().nullable(),
     postcode: z.string().max(20).optional().nullable(),
     notes: z.string().max(1000).optional().nullable(),
+    // False when the cafe moves between venues. Left out by older clients,
+    // which always meant a home venue.
+    isHomeVenue: z.boolean().optional(),
   }),
   publicUrl: z.string().url('Please enter a valid URL'),
   // What the cafe agreed to share with the project. Optional so an older
@@ -304,7 +317,7 @@ export const userUpdateSchema = userCreateSchema.partial().extend({
 export const MAX_CO2_SAVING_KG = 10_000;
 
 export const repairUpdateSchema = z.object({
-  status: z.enum(['waiting', 'in_progress', 'completed', 'cannot_repair', 'awaiting_return', 'returned']).optional(),
+  status: z.enum(['waiting', 'in_progress', 'completed', 'cannot_repair', 'awaiting_return', 'offsite', 'returned']).optional(),
   repairerId: z.string().uuid().nullable().optional(),
   outcomeNotes: z.string().max(2000).optional().nullable(),
   partsUsed: z.string().max(500).optional().nullable(),
@@ -314,6 +327,8 @@ export const repairUpdateSchema = z.object({
   itemDescription: z.string().max(200).optional(),
   faultDescription: z.string().max(500).optional(),
   itemCategoryId: z.string().uuid().optional().nullable(),
+  // What kind of thing it is, which the carbon saving is worked out from.
+  co2FactorId: z.string().uuid().optional().nullable(),
   itemBrand: z.string().max(100).optional().nullable(),
   weightKg: z.number().nonnegative().max(1000).optional().nullable(),
   isFirstVisit: z.boolean().optional().nullable(),
@@ -442,8 +457,20 @@ export const cafeSettingsSchema = z.object({
   // googleReviewLink() before saving.
   googleReview: z.string().max(500).optional().nullable().or(z.literal('')),
   contactEmail: z.string().email().optional().nullable(),
+  contactPhone: z.string().trim().max(40).optional().nullable().or(z.literal('')),
   address: z.string().max(500).optional().nullable(),
-  socialLinks: z.record(z.string(), z.string()).optional(),
+  // The cafe's pages on social media, as { facebook: 'https://…' }. They
+  // become links on the public site, so only web addresses are allowed.
+  socialLinks: z
+    .record(
+      z.string().max(40),
+      z
+        .string()
+        .trim()
+        .max(300)
+        .refine((v) => v === '' || /^https?:\/\/[^\s]+$/i.test(v), 'Social media links must be web addresses that start with https://'),
+    )
+    .optional(),
   // The cafe's own listing on repaircafe.org. Admins may paste the full page
   // URL or just the slug; the server reduces it to a slug before saving.
   repaircafeSlug: z.string().max(300).optional().nullable().or(z.literal('')),

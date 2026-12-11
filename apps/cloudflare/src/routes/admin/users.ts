@@ -9,6 +9,7 @@ import { audit } from '../../utils/audit.js';
 import { withoutPassword } from '../../utils/users.js';
 import { randomToken } from '../../utils/tokens.js';
 import { localToday } from '../../lib/dates.js';
+import { validationFailed } from '../../lib/validation.js';
 
 /** A joined date can be moved back to before the hub, but not into the future. */
 function joinDateInFuture(joinDate: string | null | undefined): boolean {
@@ -64,7 +65,7 @@ export async function adminUsersRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = userCreateSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -113,7 +114,7 @@ export async function adminUsersRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = userUpdateSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;

@@ -38,6 +38,7 @@ import {
   historyImportStartSchema,
   historyJoinDatesSchema,
 } from '@circularity/shared';
+import { validationFailed } from '../../lib/validation.js';
 
 const STARTED = 'history.import_started';
 const FINISHED = 'history.imported';
@@ -201,7 +202,7 @@ export async function adminHistoryRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = historyImportStartSchema.safeParse(request.body ?? {});
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const id = crypto.randomUUID();
@@ -234,7 +235,7 @@ export async function adminHistoryRoutes(app: App): Promise<void> {
 
     const parsed = historyChunkSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const chunk = parsed.data;
@@ -529,7 +530,7 @@ export async function adminHistoryRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = historyJoinDatesSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const d1 = bindings().DB;

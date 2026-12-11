@@ -179,6 +179,8 @@
   .badge-cannot_repair { @apply bg-rose-100 text-rose-800; }
   /* Paused: the visitor is coming back with a part at a later session. */
   .badge-awaiting_return { @apply bg-violet-100 text-violet-800; }
+  /* Offsite: a repairer has taken the item home to work on. */
+  .badge-offsite { @apply bg-sky-100 text-sky-800; }
   .badge-returned { @apply bg-slate-100 text-slate-800; }
   .badge-scheduled { @apply bg-slate-100 text-slate-800; }
   .badge-active { @apply bg-brand-100 text-brand-800; }
@@ -191,6 +193,7 @@
   .status-dot-completed { @apply bg-emerald-500; }
   .status-dot-cannot_repair { @apply bg-rose-500; }
   .status-dot-awaiting_return { @apply bg-violet-500; }
+  .status-dot-offsite { @apply bg-sky-500; }
 }
 
 @media print {

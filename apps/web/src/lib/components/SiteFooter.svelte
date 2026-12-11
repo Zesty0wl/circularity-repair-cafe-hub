@@ -1,7 +1,7 @@
 <script lang="ts">
   import { track } from '$lib/analytics';
   import { cafe } from '$lib/stores/cafe';
-  import { Mail, MapPin, Heart } from 'lucide-svelte';
+  import { Mail, MapPin, Heart, Phone } from 'lucide-svelte';
   import { t } from '$lib/i18n';
 
   // Social links are stored as { platform: url }. Capitalise the key for the
@@ -55,6 +55,13 @@
               </a>
             </li>
           {/if}
+          {#if $cafe?.contactPhone}
+            <li>
+              <a class="inline-flex items-start gap-2 hover:text-white" href="tel:{$cafe.contactPhone.replace(/[^\d+]/g, '')}">
+                <Phone size={16} class="shrink-0 mt-0.5" /> <span>{$cafe.contactPhone}</span>
+              </a>
+            </li>
+          {/if}
           {#if $cafe?.address}
             <li class="inline-flex items-start gap-2">
               <MapPin size={16} class="shrink-0 mt-0.5" /> <span>{$cafe.address}</span>
@@ -67,7 +74,7 @@
               {/each}
             </li>
           {/if}
-          {#if !$cafe?.contactEmail && !$cafe?.address && socials.length === 0}
+          {#if !$cafe?.contactEmail && !$cafe?.contactPhone && !$cafe?.address && socials.length === 0}
             <li><a class="hover:text-white underline underline-offset-2" href="/contact">{$t('Send us a message')}</a></li>
           {/if}
         </ul>

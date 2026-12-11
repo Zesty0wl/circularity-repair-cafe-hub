@@ -7,6 +7,7 @@ import { asc, eq } from 'drizzle-orm';
 import { audit } from '../../utils/audit.js';
 import { saveValidatedImage, deleteImage } from '../../services/imageUpload.js';
 import { findOurs, getNetwork, resolveSlugs, searchNetwork, slugFromLink } from '../../services/repairCafeNetwork.js';
+import { validationFailed } from '../../lib/validation.js';
 
 /** The most neighbouring cafes a cafe may put on its home page. */
 const MAX_LOCAL_CAFES = 10;
@@ -37,7 +38,7 @@ export async function adminSettingsRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = cafeSettingsSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -47,7 +48,7 @@ export async function adminSettingsRoutes(app: App): Promise<void> {
       return;
     }
     const update: any = { updatedAt: new Date() };
-    for (const k of ['name', 'tagline', 'description', 'websiteUrl', 'publicUrl', 'contactEmail', 'address', 'socialLinks', 'primaryColor', 'accentColor', 'headingFont', 'bodyFont', 'donateUrl']) {
+    for (const k of ['name', 'tagline', 'description', 'websiteUrl', 'publicUrl', 'contactEmail', 'contactPhone', 'address', 'socialLinks', 'primaryColor', 'accentColor', 'headingFont', 'bodyFont', 'donateUrl']) {
       if ((data as any)[k] !== undefined) update[k] = (data as any)[k] === '' ? null : (data as any)[k];
     }
     // Admins can paste the whole repaircafe.org page address. Store just the

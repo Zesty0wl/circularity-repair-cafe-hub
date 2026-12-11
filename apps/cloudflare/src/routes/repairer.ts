@@ -1,6 +1,6 @@
 import type { App, HubReply, HubRequest } from '../lib/router.js';
 import { db } from '../db/index.js';
-import { cafes, events, preRegistrations, repairImages, repairJobs, skillCategories, users, venues } from '../db/schema.js';
+import { cafes, events, preRegistrations, repairImages, repairJobs, repairerEvents, skillCategories, users, venues } from '../db/schema.js';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
 import {
   MAX_CO2_SAVING_KG,
@@ -20,6 +20,24 @@ import { repairerSummary } from '../utils/users.js';
 import { withoutVisitorToken } from '../utils/visitor.js';
 import { env } from '../env.js';
 import { resolveSaving } from '../services/co2.js';
+import { offsiteProblem } from '../services/offsite.js';
+import { validationFailed } from '../lib/validation.js';
+
+const isAdmin = (role: string) => role === 'admin' || role === 'super_admin';
+
+/**
+ * Note that someone is at this session. The event page calls this list
+ * "Attending repairers". Starting a repair, or being given one, also counts,
+ * so the desk does not have to tick everyone in by hand.
+ */
+async function markHere(eventId: string, userId: string): Promise<void> {
+  // Only for the session that is running. An item paused or taken home at an
+  // earlier session can be carried on with today, and that does not mean the
+  // person was at the earlier one.
+  const [evt] = await db.select({ status: events.status }).from(events).where(eq(events.id, eventId)).limit(1);
+  if (evt?.status !== 'active') return;
+  await db.insert(repairerEvents).values({ eventId, userId, confirmed: true }).onConflictDoNothing();
+}
 
 export async function repairerRoutes(app: App): Promise<void> {
   app.addHook('preHandler', app.requireRole('super_admin', 'admin', 'repairer'));
@@ -205,12 +223,88 @@ export async function repairerRoutes(app: App): Promise<void> {
       awaiting_return: jobs.filter((j) => j.status === 'awaiting_return').length,
     };
 
+    // The volunteers, so the desk can see at a glance who is free. Someone is
+    // "here" when they are on the session's list of attending repairers, or
+    // are working on a repair at it. Everyone else who can repair is listed
+    // too, so the desk can add them when they arrive.
+    const [people, attending, categories] = await Promise.all([
+      db
+        .select({ id: users.id, displayName: users.displayName, role: users.role, skills: users.skills })
+        .from(users)
+        .where(eq(users.isActive, true)),
+      db.select({ userId: repairerEvents.userId }).from(repairerEvents).where(eq(repairerEvents.eventId, evt.id)),
+      db.select({ id: skillCategories.id, name: skillCategories.name }).from(skillCategories),
+    ]);
+    const attendingIds = new Set(attending.map((a) => a.userId));
+    const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+    const repairers = people
+      .map((p) => {
+        const theirs = jobs.filter((j) => j.repairerId === p.id);
+        const busyWith = theirs
+          .filter((j) => j.status === 'in_progress')
+          .map((j) => ({ id: j.id, jobNumber: j.jobNumber, itemDescription: j.itemDescription, since: j.acceptedAt ?? j.createdAt }));
+        const finished = theirs.filter((j) => (j.status === 'completed' || j.status === 'cannot_repair') && j.completedAt);
+        const lastFinished = finished
+          .map((j) => new Date(j.completedAt as unknown as string).getTime())
+          .reduce((a, b) => Math.max(a, b), 0);
+        return {
+          id: p.id,
+          displayName: p.displayName,
+          role: p.role,
+          skills: (p.skills ?? []).map((id) => categoryName.get(id)).filter((n): n is string => Boolean(n)),
+          // Starting a repair adds someone to the attending list, so the list
+          // is enough. Someone working on a repair is here whatever it says.
+          here: attendingIds.has(p.id) || busyWith.length > 0,
+          busyWith,
+          finishedCount: finished.length,
+          lastFinishedAt: lastFinished ? new Date(lastFinished).toISOString() : null,
+        };
+      })
+      // Admins who are not at the session and have no repairs are left out,
+      // so the list is the people who fix things.
+      .filter((r) => r.role === 'repairer' || r.here)
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
     return {
       event: { ...evt, venueName: rows[0].venue.name },
       jobs,
       counts,
+      repairers,
       myJobs: jobs.filter((j) => j.repairerId === me.sub && j.status === 'in_progress'),
     };
+  });
+
+  // Say whether someone is at today's session. An admin can do this for
+  // anyone, a repairer only for themselves.
+  app.put('/api/repairer/active-event/here', async (request, reply) => {
+    const me = request.auth!;
+    const body = (request.body ?? {}) as { userId?: unknown; here?: unknown };
+    const userId = typeof body.userId === 'string' ? body.userId : me.sub;
+    if (typeof body.here !== 'boolean') {
+      reply.code(400).send({ error: 'Say whether they are here', code: 'validation/failed' });
+      return;
+    }
+    if (userId !== me.sub && !isAdmin(me.role)) {
+      reply.code(403).send({ error: 'Only an admin can change this for someone else', code: 'auth/forbidden' });
+      return;
+    }
+    const [activeEvent] = await db.select({ id: events.id }).from(events).where(eq(events.status, 'active')).limit(1);
+    if (!activeEvent) {
+      reply.code(400).send({ error: 'There is no session running', code: 'event/not_active' });
+      return;
+    }
+    const [person] = await db.select({ id: users.id }).from(users).where(and(eq(users.id, userId), eq(users.isActive, true))).limit(1);
+    if (!person) {
+      reply.code(404).send({ error: 'Volunteer not found', code: 'user/not_found' });
+      return;
+    }
+    if (body.here) await markHere(activeEvent.id, userId);
+    else {
+      await db
+        .delete(repairerEvents)
+        .where(and(eq(repairerEvents.eventId, activeEvent.id), eq(repairerEvents.userId, userId)));
+    }
+    return { ok: true };
   });
 
   // Staff-assisted check-in. Lets a logged-in repairer register an item on
@@ -221,7 +315,7 @@ export async function repairerRoutes(app: App): Promise<void> {
     const me = request.auth!;
     const parsed = assistedCheckInSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const data = parsed.data;
@@ -474,6 +568,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       .set({ status: 'in_progress', repairerId: me.sub, acceptedAt: new Date(), updatedAt: new Date() })
       .where(eq(repairJobs.id, id))
       .returning();
+    await markHere(existing.eventId, me.sub);
     await audit({
       request,
       actorId: me.sub,
@@ -482,6 +577,58 @@ export async function repairerRoutes(app: App): Promise<void> {
       entityType: 'repair_job',
       entityId: id,
       metadata: isTakeover ? { previousRepairerId } : undefined,
+    });
+    return withoutVisitorToken(updated);
+  });
+
+  // The desk gives a repair to a repairer: the same as the repairer pressing
+  // "Start this repair" themselves. Admins only, as for every other change a
+  // person makes to someone else's repair.
+  app.patch('/api/repairer/jobs/:id/assign', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const me = request.auth!;
+    if (!isAdmin(me.role)) {
+      reply.code(403).send({ error: 'Only an admin can give a repair to someone', code: 'auth/forbidden' });
+      return;
+    }
+    const body = (request.body ?? {}) as { userId?: unknown };
+    if (typeof body.userId !== 'string') {
+      reply.code(400).send({ error: 'Choose a repairer', code: 'validation/failed' });
+      return;
+    }
+    const [existing] = await db.select().from(repairJobs).where(eq(repairJobs.id, id)).limit(1);
+    if (!existing) {
+      reply.code(404).send({ error: 'Job not found', code: 'job/not_found' });
+      return;
+    }
+    if (existing.status === 'completed' || existing.status === 'cannot_repair' || existing.status === 'returned') {
+      reply.code(409).send({ error: 'Job is already finished', code: 'job/already_finished' });
+      return;
+    }
+    const [person] = await db
+      .select({ id: users.id, displayName: users.displayName })
+      .from(users)
+      .where(and(eq(users.id, body.userId), eq(users.isActive, true)))
+      .limit(1);
+    if (!person) {
+      reply.code(404).send({ error: 'Volunteer not found', code: 'user/not_found' });
+      return;
+    }
+    if (existing.status === 'in_progress' && existing.repairerId === person.id) return withoutVisitorToken(existing);
+    const [updated] = await db
+      .update(repairJobs)
+      .set({ status: 'in_progress', repairerId: person.id, acceptedAt: new Date(), updatedAt: new Date() })
+      .where(eq(repairJobs.id, id))
+      .returning();
+    await markHere(existing.eventId, person.id);
+    await audit({
+      request,
+      actorId: me.sub,
+      actorType: me.role,
+      action: 'repair.assigned',
+      entityType: 'repair_job',
+      entityId: id,
+      metadata: { repairerId: person.id, repairerName: person.displayName, previousRepairerId: existing.repairerId },
     });
     return withoutVisitorToken(updated);
   });
@@ -517,7 +664,7 @@ export async function repairerRoutes(app: App): Promise<void> {
   app.patch('/api/repairer/jobs/:id/complete', async (request, reply) => {
     const { id } = request.params as { id: string };
     const body = request.body as {
-      outcome: 'completed' | 'cannot_repair' | 'awaiting_return';
+      outcome: 'completed' | 'cannot_repair' | 'awaiting_return' | 'offsite';
       outcomeNotes?: string;
       partsUsed?: string;
       environmentalSavingKg?: number | null;
@@ -525,9 +672,15 @@ export async function repairerRoutes(app: App): Promise<void> {
       co2FactorId?: string | null;
       /** The PAT test, recorded in the same step as finishing. */
       pat?: { result?: unknown; notes?: unknown } | null;
+      /**
+       * The visitor's details, checked with them before an item goes offsite.
+       * Only read when the outcome is "offsite".
+       */
+      customerName?: string | null;
+      customerContact?: string | null;
     };
     const me = request.auth!;
-    if (!['completed', 'cannot_repair', 'awaiting_return'].includes(body?.outcome)) {
+    if (!['completed', 'cannot_repair', 'awaiting_return', 'offsite'].includes(body?.outcome)) {
       reply.code(400).send({ error: 'Outcome required', code: 'validation/failed' });
       return;
     }
@@ -543,10 +696,16 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(400).send({ error: 'Notes are too long', code: 'validation/failed' });
       return;
     }
+    const isOffsite = body.outcome === 'offsite';
+    if (isOffsite && (tooLong(body.customerName, 50) || tooLong(body.customerContact, 100))) {
+      reply.code(400).send({ error: "The visitor's name or contact details are too long", code: 'validation/failed' });
+      return;
+    }
     // "Awaiting return" pauses a repair rather than finishing it: the visitor
-    // is coming back with a part at a later session. So it does not count
-    // towards a repairer's total and it does not set completedAt.
-    const isPaused = body.outcome === 'awaiting_return';
+    // is coming back with a part at a later session. "Offsite" is the same,
+    // but the repairer has taken the item home. Neither counts towards a
+    // repairer's total, and neither sets completedAt.
+    const isPaused = body.outcome === 'awaiting_return' || isOffsite;
     const [existing] = await db.select().from(repairJobs).where(eq(repairJobs.id, id)).limit(1);
     if (!existing) {
       reply.code(404).send({ error: 'Job not found', code: 'job/not_found' });
@@ -555,6 +714,19 @@ export async function repairerRoutes(app: App): Promise<void> {
     if (existing.repairerId !== me.sub && me.role === 'repairer') {
       reply.code(403).send({ error: 'Not your job', code: 'job/not_owner' });
       return;
+    }
+    // Before an item leaves the hall, the visitor's details must be there.
+    const visitor = {
+      customerName: isOffsite && body.customerName !== undefined ? body.customerName?.trim() || null : existing.customerName,
+      customerContact:
+        isOffsite && body.customerContact !== undefined ? body.customerContact?.trim() || null : existing.customerContact,
+    };
+    if (isOffsite) {
+      const problem = offsiteProblem({ repairerId: existing.repairerId ?? me.sub, customerContact: visitor.customerContact });
+      if (problem) {
+        reply.code(400).send(problem);
+        return;
+      }
     }
 
     // PAT testing. While the cafe does PAT tests, an electrical item cannot
@@ -611,6 +783,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       .update(repairJobs)
       .set({
         status: body.outcome,
+        ...(isOffsite ? { ...visitor, repairerId: existing.repairerId ?? me.sub } : {}),
         outcomeNotes: body.outcomeNotes ?? existing.outcomeNotes ?? null,
         partsUsed: body.partsUsed ?? existing.partsUsed ?? null,
         co2FactorId: factorId,
@@ -661,7 +834,7 @@ export async function repairerRoutes(app: App): Promise<void> {
     }
     const parsed = jobFeedbackSchema.safeParse(request.body);
     if (!parsed.success) {
-      reply.code(400).send({ error: 'Validation failed', code: 'validation/failed', details: parsed.error.flatten() });
+      reply.code(400).send(validationFailed(parsed.error));
       return;
     }
     const [existing] = await db.select({ id: repairJobs.id }).from(repairJobs).where(eq(repairJobs.id, id)).limit(1);

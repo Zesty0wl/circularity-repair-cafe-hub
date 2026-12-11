@@ -97,9 +97,31 @@ Fill in:
   the customer just *didn't* emit by not buying a new one. Optional.
   Even rough estimates feed into the cafe's stats — see your organiser
   for typical values.
-- **Outcome** — pick **Repaired successfully** or **Could not repair**.
+- **Outcome**: pick **Fixed**, **Could not fix**, **Coming back** (the
+  visitor will bring a part) or **Taking it home**.
 
 Click **Mark as complete**. Confirm. Done. Move to the next one.
+
+### Taking an item home
+
+If you need more time, choose **Taking it home**. Before you leave with the
+item:
+
+1. Read the visitor's name and phone number (or email) back to them.
+2. Correct anything that is wrong.
+3. Tick the box to say the details are correct.
+4. In **What is left to do?**, write a short note. The visitor sees it.
+5. Press **Save: I am taking it home**.
+
+The item then shows in the **Taken home** tab. Bring it to a later session.
+Open it and press **It is back: carry on** to finish it as normal.
+
+### Letting the desk know you are here
+
+The Repair queue has a **Repairers free** tab, so the desk can see who is
+free. You are marked as here when you start your first repair. You can also
+press **I am here** when you arrive. The desk can give you an item from the
+queue. It then shows under *Being repaired* with your name.
 
 ### PAT tests on electrical items
 

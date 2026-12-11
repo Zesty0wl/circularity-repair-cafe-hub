@@ -7,6 +7,10 @@
   //      is seen next (it used to list the newest first)
   //   3. everything else, a tap away
   // Your own totals moved to "My repairs": useful, but not during a session.
+  //
+  // The Repairers tab shows who is at the session and whether they are free,
+  // so the desk can hand out repairs. An admin can give a waiting repair to
+  // someone straight from its card.
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
@@ -15,7 +19,7 @@
   import { cafe } from '$lib/stores/cafe';
   import PatBadge from '$lib/components/PatBadge.svelte';
   import { WAIT_TONE_CLASS, firstName, minutesBetween, sessionTimes, statusLabel, waitTone, formatAgo, formatDuration } from '$lib/staff/queue';
-  import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, RefreshCw, UserPlus, Wrench, X } from 'lucide-svelte';
+  import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Coffee, House, RefreshCw, UserPlus, Users, Wrench, X } from 'lucide-svelte';
   import { currentLocale, dateLocale, t, tNow } from '$lib/i18n';
 
   interface Job {
@@ -38,9 +42,22 @@
     needsPat?: boolean;
     patResult?: string | null;
   }
+  interface Repairer {
+    id: string;
+    displayName: string;
+    role: string;
+    /** Names of the categories they fix. */
+    skills: string[];
+    /** On the session's attending list, or has worked on a repair at it. */
+    here: boolean;
+    busyWith: Array<{ id: string; jobNumber: string; itemDescription: string; since: string }>;
+    finishedCount: number;
+    lastFinishedAt: string | null;
+  }
   interface ActiveData {
     event: { id: string; name: string; venueName: string; startTime: string; endTime: string } | null;
     jobs: Job[];
+    repairers?: Repairer[];
   }
   interface NextSession {
     id: string;
@@ -51,7 +68,7 @@
     venue: { name: string };
   }
 
-  type Tab = 'waiting' | 'in_progress' | 'awaiting_return' | 'finished';
+  type Tab = 'waiting' | 'in_progress' | 'awaiting_return' | 'offsite' | 'finished' | 'repairers';
 
   let data: ActiveData | null = null;
   let loadError = '';
@@ -63,8 +80,12 @@
   let actionError = '';
   let nextSession: NextSession | null = null;
   let now = Date.now();
+  /** The repairer chosen in each waiting card's "Give to" box, by job. */
+  let giveTo: Record<string, string> = {};
+  let hereBusy: string | null = null;
 
   $: myId = $auth?.user.id ?? null;
+  $: isAdmin = $auth?.user.role === 'admin' || $auth?.user.role === 'super_admin';
   $: done = $page.url.searchParams.get('done');
   $: doneOutcome = $page.url.searchParams.get('outcome');
 
@@ -123,6 +144,12 @@
   $: waitingShown = onlyMine && mySkills.length ? waiting.filter((j) => j.categoryId && mySkills.includes(j.categoryId)) : waiting;
   $: beingRepaired = oldestFirst.filter((j) => j.status === 'in_progress');
   $: paused = oldestFirst.filter((j) => j.status === 'awaiting_return');
+  $: takenHome = oldestFirst.filter((j) => j.status === 'offsite');
+  $: repairers = data?.repairers ?? [];
+  $: here = repairers.filter((r) => r.here);
+  $: freeNow = here.filter((r) => r.busyWith.length === 0);
+  $: busyNow = here.filter((r) => r.busyWith.length > 0);
+  $: notHere = repairers.filter((r) => !r.here);
   $: finished = [...jobs]
     .filter((j) => j.status === 'completed' || j.status === 'cannot_repair' || j.status === 'returned')
     .sort((a, b) => new Date(b.completedAt ?? b.createdAt).getTime() - new Date(a.completedAt ?? a.createdAt).getTime());
@@ -132,10 +159,59 @@
     { key: 'waiting' as Tab, label: 'Waiting', count: waiting.length },
     { key: 'in_progress' as Tab, label: 'Being repaired', count: beingRepaired.length },
     ...(paused.length ? [{ key: 'awaiting_return' as Tab, label: 'Coming back', count: paused.length }] : []),
+    ...(takenHome.length ? [{ key: 'offsite' as Tab, label: 'Taken home', count: takenHome.length }] : []),
     { key: 'finished' as Tab, label: 'Finished', count: finished.length },
+    { key: 'repairers' as Tab, label: 'Repairers free', count: freeNow.length },
   ];
   $: shown =
-    tab === 'waiting' ? waitingShown : tab === 'in_progress' ? beingRepaired : tab === 'awaiting_return' ? paused : finished;
+    tab === 'waiting'
+      ? waitingShown
+      : tab === 'in_progress'
+        ? beingRepaired
+        : tab === 'awaiting_return'
+          ? paused
+          : tab === 'offsite'
+            ? takenHome
+            : tab === 'finished'
+              ? finished
+              : [];
+
+  /** Give a waiting repair to a repairer, as the desk does. */
+  async function assign(job: Job) {
+    const userId = giveTo[job.id];
+    if (!userId) return;
+    busyId = job.id;
+    actionError = '';
+    try {
+      await api(`/api/repairer/jobs/${job.id}/assign`, { method: 'PATCH', json: { userId } });
+      giveTo = { ...giveTo, [job.id]: '' };
+      await load();
+    } catch (err: any) {
+      actionError = err?.message ?? tNow('Could not give that repair to them');
+      await load();
+    } finally {
+      busyId = null;
+    }
+  }
+
+  /** Say someone is, or is not, at this session. */
+  async function setHere(person: Repairer, value: boolean) {
+    hereBusy = person.id;
+    actionError = '';
+    try {
+      await api('/api/repairer/active-event/here', { method: 'PUT', json: { userId: person.id, here: value } });
+      await load();
+    } catch (err: any) {
+      actionError = err?.message ?? tNow('Could not save that change');
+    } finally {
+      hereBusy = null;
+    }
+  }
+
+  /** "Free for 12 min", from when they last finished a repair. */
+  function freeFor(r: Repairer): string {
+    return r.lastFinishedAt ? tNow('Free for {duration}', { duration: formatDuration(minutesBetween(r.lastFinishedAt, now)) }) : tNow('Free', undefined, 'person');
+  }
 
   async function start(job: Job) {
     busyId = job.id;
@@ -165,6 +241,7 @@
     completed: 'marked as fixed. Nice work.',
     cannot_repair: 'marked as could not fix. Thanks for trying.',
     awaiting_return: 'paused until the visitor comes back with a part.',
+    offsite: 'is offsite with you. Bring it back to a session to carry on.',
   };
 </script>
 
@@ -173,7 +250,7 @@
 {#if done}
   <div class="mb-4 rounded-xl bg-emerald-50 ring-1 ring-emerald-200 px-4 py-3 flex items-start gap-3 text-emerald-900">
     <CheckCircle2 size={20} class="shrink-0 mt-0.5" />
-    <p class="flex-1 text-sm"><strong>{done}</strong> {$t(OUTCOME_WORDS[doneOutcome ?? ''] ?? 'saved.')}{#if waiting.length} {$t('The next item is waiting below.')}{/if}</p>
+    <p class="flex-1 text-sm"><strong>{done}</strong> {$t(OUTCOME_WORDS[doneOutcome ?? ''] ?? 'saved.')}{#if waiting.length}{' '}{$t('The next item is waiting below.')}{/if}</p>
     <button class="p-1 rounded-md hover:bg-emerald-100" aria-label={$t('Hide this message')} on:click={dismissDone}><X size={16} /></button>
   </div>
 {/if}
@@ -279,7 +356,73 @@
       {/if}
     </div>
 
-    {#if shown.length === 0}
+    {#if tab === 'repairers'}
+      <!-- ── Who is here, and who is free ─────────────────────────────── -->
+      <div class="mt-3 space-y-5">
+        {#if here.length === 0}
+          <div class="card p-6 text-center text-slate-500">
+            {$t('Nobody is marked as here yet. Repairers are marked when they start a repair, or you can mark them below.')}
+          </div>
+        {/if}
+        {#if freeNow.length}
+          <div>
+            <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><span class="status-dot status-dot-completed"></span> {$t('Free now')}</h3>
+            <ul class="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {#each freeNow as r (r.id)}
+                <li class="card p-3 bg-emerald-50/60 ring-emerald-200">
+                  <p class="font-semibold text-slate-900 flex items-center gap-2"><Coffee size={16} class="text-emerald-700" /> {r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
+                  <p class="text-sm text-emerald-800">{freeFor(r)}{#if r.finishedCount}{' · '}{$t('{n} finished today', { n: r.finishedCount })}{/if}</p>
+                  {#if r.skills.length}<p class="mt-1 text-xs text-slate-600">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
+                  {#if isAdmin || r.id === myId}
+                    <button class="mt-2 text-xs text-slate-500 hover:text-slate-800 underline underline-offset-2" disabled={hereBusy === r.id} on:click={() => setHere(r, false)}>{$t('Gone home')}</button>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        {#if busyNow.length}
+          <div>
+            <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><span class="status-dot status-dot-in_progress"></span> {$t('Busy')}</h3>
+            <ul class="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {#each busyNow as r (r.id)}
+                <li class="card p-3">
+                  <p class="font-semibold text-slate-900 flex items-center gap-2"><Wrench size={16} class="text-blue-700" /> {r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
+                  {#each r.busyWith as b (b.id)}
+                    <p class="text-sm text-slate-600 truncate"><a class="hover:underline" href={`/repairer/job/${b.id}`}>{b.itemDescription}</a> · {formatDuration(minutesBetween(b.since, now))}</p>
+                  {/each}
+                  {#if r.skills.length}<p class="mt-1 text-xs text-slate-500">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        {#if isAdmin && notHere.length}
+          <details class="card p-3" open={here.length === 0}>
+            <summary class="cursor-pointer text-sm font-semibold text-slate-700 flex items-center gap-1.5"><Users size={16} /> {$t('Not marked as here ({n})', { n: notHere.length })}</summary>
+            <p class="mt-1 text-xs text-slate-500">{$t('Mark the repairers who have arrived, so they show as free.')}</p>
+            <ul class="mt-2 divide-y divide-slate-100">
+              {#each notHere as r (r.id)}
+                <li class="py-2 flex items-center justify-between gap-3">
+                  <span class="min-w-0">
+                    <span class="block text-sm font-medium text-slate-900 truncate">{r.displayName}</span>
+                    {#if r.skills.length}<span class="block text-xs text-slate-500 truncate">{r.skills.map((s) => $t(s)).join(', ')}</span>{/if}
+                  </span>
+                  <button class="btn-secondary btn-sm shrink-0" disabled={hereBusy === r.id} on:click={() => setHere(r, true)}>{$t('Here today')}</button>
+                </li>
+              {/each}
+            </ul>
+          </details>
+        {:else if !isAdmin && !repairers.find((r) => r.id === myId)?.here}
+          <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-slate-700">{$t('Are you at this session? Say so, and the desk will see you are free.')}</p>
+            {#if repairers.find((r) => r.id === myId)}
+              <button class="btn-primary btn-sm" disabled={hereBusy === myId} on:click={() => { const me = repairers.find((r) => r.id === myId); if (me) setHere(me, true); }}>{$t('I am here')}</button>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    {:else if shown.length === 0}
       <div class="card mt-3 p-6 text-center text-slate-500">
         {#if tab === 'waiting'}
           {$t(onlyMine && waiting.length ? 'Nothing waiting that matches your skills. Untick "Only things I fix" to see everything.' : 'Nobody is waiting. Time for a cup of tea.')}
@@ -287,6 +430,8 @@
           {$t('Nothing is being repaired right now.')}
         {:else if tab === 'awaiting_return'}
           {$t('Nothing is waiting for a part.')}
+        {:else if tab === 'offsite'}
+          {$t('Nothing has been taken home.')}
         {:else}
           {$t('Nothing has been finished yet today.')}
         {/if}
@@ -320,9 +465,36 @@
                   {:else if j.repairerName}{firstName(j.repairerName)}
                   {:else}{$t('Checked in at {time}', { time: new Date(j.createdAt).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) })}{/if}
                 </p>
-                <div class="flex gap-2">
+                <div class="flex flex-wrap justify-end gap-2">
                   {#if j.status === 'waiting'}
+                    {#if isAdmin && repairers.length}
+                      <!-- The desk gives the repair to someone. Free people come first. -->
+                      <label class="sr-only" for={`give-${j.id}`}>{$t('Give to')}</label>
+                      <select id={`give-${j.id}`} class="input !py-1 !text-sm w-auto max-w-[11rem]" bind:value={giveTo[j.id]}>
+                        <option value="">{$t('Give to…')}</option>
+                        {#if freeNow.length}
+                          <optgroup label={$t('Free now')}>
+                            {#each freeNow as r (r.id)}<option value={r.id}>{r.displayName}</option>{/each}
+                          </optgroup>
+                        {/if}
+                        {#if busyNow.length}
+                          <optgroup label={$t('Busy')}>
+                            {#each busyNow as r (r.id)}<option value={r.id}>{r.displayName}</option>{/each}
+                          </optgroup>
+                        {/if}
+                        {#if notHere.length}
+                          <optgroup label={$t('Not marked as here')}>
+                            {#each notHere as r (r.id)}<option value={r.id}>{r.displayName}</option>{/each}
+                          </optgroup>
+                        {/if}
+                      </select>
+                      {#if giveTo[j.id]}
+                        <button class="btn-secondary btn-sm" disabled={busyId === j.id} on:click={() => assign(j)}>{$t('Give')}</button>
+                      {/if}
+                    {/if}
                     <button class="btn-primary btn-sm" disabled={busyId === j.id} on:click={() => start(j)}>{busyId === j.id ? $t('Starting…') : $t('Start this repair')}</button>
+                  {:else if j.status === 'offsite'}
+                    <a href={`/repairer/job/${j.id}`} class="btn-secondary btn-sm"><House size={14} /> {$t('View')}</a>
                   {:else if j.status === 'awaiting_return'}
                     <button class="btn-primary btn-sm" disabled={busyId === j.id} on:click={() => start(j)}>{$t('They are back: carry on')}</button>
                   {:else if j.status === 'in_progress' && j.repairerId === myId}

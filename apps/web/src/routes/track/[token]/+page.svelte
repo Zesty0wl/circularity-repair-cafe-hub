@@ -9,7 +9,7 @@
   import { categoryIcon } from '$lib/categoryIcon';
   import { t, tNow, dateLocale } from '$lib/i18n';
 
-  type Status = 'waiting' | 'in_progress' | 'completed' | 'cannot_repair' | 'awaiting_return' | 'returned';
+  type Status = 'waiting' | 'in_progress' | 'completed' | 'cannot_repair' | 'awaiting_return' | 'offsite' | 'returned';
 
   interface TrackJob {
     id: string;
@@ -108,6 +108,7 @@
       case 'completed': return tNow('Fixed!');
       case 'cannot_repair': return tNow("Couldn't be fixed");
       case 'awaiting_return': return tNow('Waiting for your next visit');
+      case 'offsite': return tNow('Taken home to work on');
       case 'returned': return tNow('Returned to you');
     }
   }
@@ -332,6 +333,11 @@
                   {/if}
                 </div>
 
+                {#if job.status === 'offsite'}
+                  <div class="mt-3 rounded-lg bg-sky-50 ring-1 ring-sky-200 p-3 text-sm text-sky-900 break-words">
+                    {$t('{repairer} has taken it home to work on. We will contact you when it is ready.', { repairer: job.repairerFirstName ?? $t('A repairer') })}
+                  </div>
+                {/if}
                 {#if isDone && job.outcomeNotes}
                   <div class="mt-3 rounded-lg bg-slate-50 ring-1 ring-slate-200 p-3 text-sm text-slate-700 whitespace-pre-wrap break-words">
                     <span class="font-medium text-slate-900">{$t('From your repairer:')}</span>

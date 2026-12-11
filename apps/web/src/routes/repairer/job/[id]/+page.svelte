@@ -415,7 +415,7 @@
               >
                 <svelte:component this={o.icon} size={24} class="mx-auto" />
                 <span class="block mt-1 text-sm font-semibold">{$t(o.label)}</span>
-                <span class="block text-[0.7rem] leading-tight text-slate-500">{$t(o.hint)}</span>
+                <span class="block text-xs leading-tight text-slate-600">{$t(o.hint)}</span>
               </button>
             {/each}
           </div>

@@ -9,7 +9,9 @@
 //  in again to find their way home.
 //
 //  Now there is one menu. Everyone sees the session pages. Admins also see the
-//  pages for running the cafe. The same menu is on every page, so the way back
+//  pages for running the cafe. Whoever runs the welcome desk sees the Desk
+//  page near the top, and a volunteer who only runs the desk sees a short menu
+//  of just what the desk needs. The same menu is on every page, so the way back
 //  is always in the same place.
 // =============================================================================
 import type { ComponentType } from 'svelte';
@@ -19,6 +21,7 @@ import {
   CalendarClock,
   Camera,
   ClipboardList,
+  ConciergeBell,
   History,
   Laptop,
   LayoutDashboard,
@@ -50,10 +53,35 @@ export function isAdminRole(user: AuthUser | null | undefined): boolean {
   return user?.role === 'admin' || user?.role === 'super_admin';
 }
 
+/** Whether they can run the welcome desk (see the Worker's lib/desk.ts). */
+export function canRunDesk(user: AuthUser | null | undefined): boolean {
+  return isAdminRole(user) || user?.role === 'desk' || user?.deskAccess === true;
+}
+
+/** A welcome desk volunteer who does not repair. */
+export function isDeskOnly(user: AuthUser | null | undefined): boolean {
+  return user?.role === 'desk';
+}
+
+/** The pages a desk-only volunteer can use. Everything else is for repairers. */
+export function deskOnlyMayOpen(pathname: string): boolean {
+  return (
+    pathname === '/desk' ||
+    pathname.startsWith('/desk/') ||
+    pathname === '/repairer/checkin' ||
+    pathname.startsWith('/repairer/job/') ||
+    pathname === '/repairer/profile'
+  );
+}
+
 /** The page to land on after signing in, or when you press the cafe's name. */
 export function homeFor(user: AuthUser | null | undefined): string {
-  return isAdminRole(user) ? '/admin/dashboard' : '/repairer';
+  if (isAdminRole(user)) return '/admin/dashboard';
+  return isDeskOnly(user) ? '/desk' : '/repairer';
 }
+
+const DESK: NavItem = { href: '/desk', label: 'Welcome desk', icon: ConciergeBell };
+const SCREEN_FOR_DESK: NavItem = { href: '/desk/screen', label: 'Waiting-room screen', icon: MonitorPlay };
 
 export function navFor(
   user: AuthUser | null | undefined,
@@ -77,9 +105,22 @@ export function navFor(
       { href: '/repairer/profile', label: 'My profile', icon: UserCircle2 },
     ],
   };
-  if (!isAdminRole(user)) return [session, mine];
+  if (isDeskOnly(user)) {
+    return [
+      {
+        title: 'Today’s session',
+        items: [DESK, { href: '/repairer/checkin', label: 'Check in a visitor', icon: UserPlus }, SCREEN_FOR_DESK],
+      },
+      { title: 'You', items: [{ href: '/repairer/profile', label: 'My profile', icon: UserCircle2 }] },
+    ];
+  }
+  if (!isAdminRole(user)) {
+    if (canRunDesk(user)) session.items.splice(1, 0, DESK);
+    if (canRunDesk(user)) session.items.push(SCREEN_FOR_DESK);
+    return [session, mine];
+  }
 
-  session.items.splice(0, 0, { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard });
+  session.items.splice(0, 0, { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard }, DESK);
   session.items.push({ href: '/admin/board', label: 'Waiting-room screen', icon: MonitorPlay });
   return [
     session,
@@ -107,11 +148,21 @@ export function navFor(
 
 /** The few places a phone needs one tap away, in a bar at the bottom. */
 export function tabsFor(user: AuthUser | null | undefined): NavItem[] {
+  if (isDeskOnly(user)) {
+    return [
+      { href: '/desk', label: 'Desk', icon: ConciergeBell },
+      { href: '/repairer/checkin', label: 'Check in', icon: UserPlus },
+      { href: '/repairer/profile', label: 'Me', icon: UserCircle2 },
+    ];
+  }
   const tabs: NavItem[] = [
     { href: '/repairer', label: 'Queue', icon: ClipboardList, also: ['/repairer/job'] },
     { href: '/repairer/checkin', label: 'Check in', icon: UserPlus },
     { href: '/repairer/photos', label: 'Photos', icon: Camera },
   ];
+  // Whoever runs the desk has it one tap away, in place of Photos (which is
+  // still in the menu).
+  if (canRunDesk(user)) tabs.splice(2, 1, { href: '/desk', label: 'Desk', icon: ConciergeBell });
   if (isAdminRole(user)) tabs.unshift({ href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard });
   else tabs.push({ href: '/repairer/profile', label: 'Me', icon: UserCircle2 });
   return tabs;
@@ -137,5 +188,6 @@ export function safeNext(next: string | null | undefined, user: AuthUser): strin
   const home = homeFor(user);
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/login')) return home;
   if (next.startsWith('/admin') && !isAdminRole(user)) return home;
+  if (isDeskOnly(user) && !deskOnlyMayOpen(next.split(/[?#]/)[0])) return home;
   return next;
 }

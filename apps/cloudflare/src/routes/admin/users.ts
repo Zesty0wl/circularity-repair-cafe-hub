@@ -41,6 +41,7 @@ export async function adminUsersRoutes(app: App): Promise<void> {
         showOnHomePage: users.showOnHomePage,
         skills: users.skills,
         linuxRepairer: users.linuxRepairer,
+        deskAccess: users.deskAccess,
         joinDate: users.joinDate,
         repairCountCache: users.repairCountCache,
         bio: users.bio,
@@ -95,6 +96,7 @@ export async function adminUsersRoutes(app: App): Promise<void> {
           showOnPublicPage: data.showOnPublicPage,
           showOnHomePage: data.showOnHomePage,
           linuxRepairer: data.linuxRepairer,
+          deskAccess: data.deskAccess,
         })
         .returning();
     } catch (err: any) {
@@ -131,7 +133,7 @@ export async function adminUsersRoutes(app: App): Promise<void> {
       return;
     }
     const update: any = { updatedAt: new Date() };
-    for (const k of ['displayName', 'role', 'bio', 'skills', 'isActive', 'showOnPublicPage', 'showOnHomePage', 'linuxRepairer', 'joinDate']) {
+    for (const k of ['displayName', 'role', 'bio', 'skills', 'isActive', 'showOnPublicPage', 'showOnHomePage', 'linuxRepairer', 'deskAccess', 'joinDate']) {
       if ((data as any)[k] !== undefined) update[k] = (data as any)[k];
     }
     if (data.email !== undefined) update.email = data.email.toLowerCase();

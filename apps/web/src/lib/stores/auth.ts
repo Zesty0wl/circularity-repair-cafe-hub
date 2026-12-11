@@ -4,7 +4,10 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
-  role: 'super_admin' | 'admin' | 'repairer';
+  /** "desk" runs the welcome desk and does not repair. */
+  role: 'super_admin' | 'admin' | 'repairer' | 'desk';
+  /** Can run the welcome desk: admins, the desk, and repairers it is turned on for. */
+  deskAccess?: boolean;
   avatarUrl: string | null;
 }
 

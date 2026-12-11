@@ -43,6 +43,7 @@ import {
   retentionDate,
 } from '../services/preRegistration.js';
 import { validationFailed } from '../lib/validation.js';
+import { isAdminRole } from '../lib/desk.js';
 
 const UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
@@ -528,7 +529,7 @@ export async function preRegistrationStaffRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'Not found', code: 'preregistration/not_found' });
       return;
     }
-    if (pre.repairerId !== me.sub && me.role === 'repairer') {
+    if (pre.repairerId !== me.sub && !isAdminRole(me.role)) {
       reply.code(403).send({ error: 'Not your item', code: 'preregistration/not_owner' });
       return;
     }
@@ -565,7 +566,7 @@ export async function preRegistrationStaffRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'Not found', code: 'preregistration/not_found' });
       return;
     }
-    if (pre.repairerId !== me.sub && me.role === 'repairer') {
+    if (pre.repairerId !== me.sub && !isAdminRole(me.role)) {
       reply.code(403).send({ error: 'Take this item first, then add your notes', code: 'preregistration/not_owner' });
       return;
     }
@@ -603,7 +604,7 @@ export async function preRegistrationStaffRoutes(app: App): Promise<void> {
       reply.code(409).send({ error: 'This item has already been checked in or cancelled', code: 'preregistration/not_open' });
       return;
     }
-    if (pre.repairerId !== me.sub && me.role === 'repairer') {
+    if (pre.repairerId !== me.sub && !isAdminRole(me.role)) {
       reply.code(403).send({ error: 'Take this item first, then change this', code: 'preregistration/not_owner' });
       return;
     }
@@ -670,7 +671,7 @@ export async function preRegistrationStaffRoutes(app: App): Promise<void> {
     if (!features.preRegistrationEnabled) return featureOff(reply);
     const { id } = request.params as { id: string };
     const me = request.auth!;
-    if (me.role === 'repairer') {
+    if (!isAdminRole(me.role)) {
       reply.code(403).send({ error: 'Only admins can cancel a pre-registration', code: 'auth/forbidden' });
       return;
     }

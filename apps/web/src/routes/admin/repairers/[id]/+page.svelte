@@ -8,6 +8,7 @@
   import { auth } from '$lib/stores/auth';
   import { ArrowLeft, ExternalLink, Upload, Trash2, Eye, EyeOff, Laptop } from 'lucide-svelte';
   import { cafe } from '$lib/stores/cafe';
+  import AccessPicker, { accessOf, roleOf, type Access } from '$lib/components/AccessPicker.svelte';
 
   $: id = $page.params.id;
   let user: any = null;
@@ -17,7 +18,7 @@
   let error = '';
   let uploadError = '';
 
-  let displayName = ''; let email = ''; let role = 'repairer';
+  let displayName = ''; let email = ''; let access: Access = 'repairer';
   let bio = ''; let isActive = true; let skills: string[] = [];
   let showOnPublicPage = true;
   let showOnHomePage = true;
@@ -32,7 +33,7 @@
       api<any>(`/api/admin/users/${id}`),
       api<any[]>('/api/admin/skill-categories'),
     ]);
-    displayName = user.displayName; email = user.email; role = user.role;
+    displayName = user.displayName; email = user.email; access = accessOf(user);
     bio = user.bio ?? ''; isActive = user.isActive; skills = user.skills ?? [];
     showOnPublicPage = user.showOnPublicPage ?? true;
     showOnHomePage = user.showOnHomePage ?? true;
@@ -47,7 +48,7 @@
     try {
       await api(`/api/admin/users/${id}`, {
         method: 'PATCH',
-        json: { displayName, email, role, bio: bio || null, isActive, skills, showOnPublicPage, showOnHomePage, linuxRepairer, joinDate: joinDate || null },
+        json: { displayName, email, ...roleOf(access), bio: bio || null, isActive, skills, showOnPublicPage, showOnHomePage, linuxRepairer, joinDate: joinDate || null },
       });
       await load();
     } catch (e: any) { error = e?.message || tNow('Could not save'); }
@@ -163,13 +164,7 @@
   <div class="card p-6 mt-4 max-w-2xl space-y-4">
     <div><label class="label" for="dn">{$t('Display name')}</label><input id="dn" class="input" bind:value={displayName} /></div>
     <div><label class="label" for="em">{$t('Email')}</label><input id="em" type="email" class="input" bind:value={email} /></div>
-    <div><label class="label" for="ro">{$t('Role')}</label>
-      <select id="ro" class="input" bind:value={role}>
-        <option value="repairer">{$t('Repairer')}</option>
-        <option value="admin">{$t('Admin')}</option>
-        {#if $auth?.user.role === 'super_admin'}<option value="super_admin">{$t('Super admin')}</option>{/if}
-      </select>
-    </div>
+    <AccessPicker bind:value={access} allowSuperAdmin={$auth?.user.role === 'super_admin'} disabled={access === 'super_admin' && $auth?.user.role !== 'super_admin'} />
     <div>
       <label class="label" for="bi">{$t('Bio')}</label>
       <textarea id="bi" class="input" rows="4" maxlength="2000" bind:value={bio}></textarea>

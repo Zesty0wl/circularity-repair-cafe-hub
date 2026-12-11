@@ -25,6 +25,8 @@
   import CameraCapture from '$lib/components/CameraCapture.svelte';
   import PatBadge from '$lib/components/PatBadge.svelte';
   import TicketCard from '$lib/components/TicketCard.svelte';
+  import GiveTo, { type DeskPerson } from '$lib/components/GiveTo.svelte';
+  import { canRunDesk, isDeskOnly } from '$lib/staff/nav';
   import { clockTime, firstName, minutesBetween, statusLabel, formatDuration } from '$lib/staff/queue';
   import { PAT_RESULTS, type PatResult } from '@circularity/shared';
   import { ArrowLeft, Camera as CameraIcon, CheckCircle2, ChevronDown, Clock, House, NotebookPen, Package, User, Wrench, XCircle, Zap } from 'lucide-svelte';
@@ -88,6 +90,34 @@
   $: myId = $auth?.user.id ?? null;
   $: status = detail?.job.status as string | undefined;
   $: isMine = !!detail && detail.job.repairerId === myId && status === 'in_progress';
+  // Whoever runs the welcome desk can give this repair to someone, and record
+  // how it went when the repairer brings it back to the desk. A desk volunteer
+  // who does not repair cannot start it themselves.
+  $: canDesk = canRunDesk($auth?.user);
+  $: deskOnly = isDeskOnly($auth?.user);
+  $: forSomeoneElse = canDesk && !!detail && status === 'in_progress' && detail.job.repairerId !== myId;
+  $: canRecord = isMine || forSomeoneElse;
+  $: repairerFirstName = firstName(detail?.repairer?.displayName) || tNow('the repairer');
+  /** Where to go back to: the desk, for the desk. */
+  $: backHref = deskOnly ? '/desk' : '/repairer';
+  /** The volunteers, for "Give to". Only loaded for the desk. */
+  let people: DeskPerson[] = [];
+  async function loadPeople() {
+    try {
+      const session = await api<{ repairers?: DeskPerson[] }>('/api/repairer/active-event');
+      people = [...(session.repairers ?? [])].sort((a, b) => a.displayName.localeCompare(b.displayName));
+    } catch {
+      /* "Give to" just stays hidden */
+    }
+  }
+  $: if (canDesk && detail && ['waiting', 'awaiting_return', 'offsite'].includes(status ?? '') && people.length === 0) loadPeople();
+  async function givenTo() {
+    if (deskOnly) {
+      goto('/desk');
+      return;
+    }
+    await load();
+  }
   $: isFinished = status === 'completed' || status === 'cannot_repair' || status === 'returned';
   $: pat = detail?.pat ?? null;
   $: patNeeded = pat?.needed === true;
@@ -190,7 +220,8 @@
             : {}),
         },
       });
-      goto(`/repairer?done=${encodeURIComponent(detail?.job.jobNumber ?? '')}&outcome=${outcome}`);
+      const back = deskOnly || forSomeoneElse ? '/desk' : '/repairer';
+      goto(`${back}?done=${encodeURIComponent(detail?.job.jobNumber ?? '')}&outcome=${outcome}`);
     } catch (err: any) {
       error = err?.message ?? tNow('Could not save this repair');
     } finally {
@@ -214,7 +245,7 @@
     error = '';
     try {
       await api(`/api/repairer/jobs/${id}/release`, { method: 'PATCH', json: {} });
-      goto('/repairer');
+      goto(deskOnly || forSomeoneElse ? '/desk' : '/repairer');
     } catch (err: any) {
       error = err?.message ?? tNow('Could not put this back in the queue');
     } finally {
@@ -268,7 +299,7 @@
 
 <svelte:head><title>{detail?.job.itemDescription ?? $t('Repair')}</title></svelte:head>
 
-<a href="/repairer" class="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900 mb-3"><ArrowLeft size={16} /> {$t('Repair queue')}</a>
+<a href={backHref} class="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-slate-900 mb-3"><ArrowLeft size={16} /> {deskOnly ? $t('Welcome desk') : $t('Repair queue')}</a>
 
 {#if loadError}
   <div class="card p-6 max-w-lg">
@@ -276,7 +307,7 @@
     <p class="mt-2 text-slate-600">{loadError}</p>
     <div class="mt-4 flex gap-2">
       <button class="btn-secondary" on:click={load}>{$t('Try again')}</button>
-      <a href="/repairer" class="btn-primary">{$t('Back to the queue')}</a>
+      <a href={backHref} class="btn-primary">{deskOnly ? $t('Back to the welcome desk') : $t('Back to the queue')}</a>
     </div>
   </div>
 {:else if !detail}
@@ -376,25 +407,39 @@
       {#if status === 'waiting'}
         <section class="card p-5">
           <h2 class="font-semibold">{$t('Waiting for a repairer')}</h2>
-          <p class="mt-1 text-sm text-slate-600">{$t('Start it and it is yours. Nobody else will pick it up.')}</p>
-          <button class="btn-primary w-full mt-4" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('Start this repair')}</button>
+          {#if canDesk && people.length}
+            <p class="mt-1 text-sm text-slate-600">{$t('Give it to a repairer. Free people who fix this kind of thing are at the top.')}</p>
+            <div class="mt-3"><GiveTo large jobId={id ?? ""} categoryId={detail.job.itemCategoryId ?? null} category={detail.category?.name ?? null} {people} on:given={givenTo} on:failed={(e) => (error = e.detail.message)} /></div>
+          {/if}
+          {#if !deskOnly}
+            <p class="mt-3 text-sm text-slate-600">{$t('Start it and it is yours. Nobody else will pick it up.')}</p>
+            <button class="btn-primary w-full mt-3" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('Start this repair')}</button>
+          {/if}
         </section>
       {:else if status === 'awaiting_return'}
         <section class="card p-5">
           <h2 class="font-semibold">{$t('Coming back with a part')}</h2>
           {#if detail.job.outcomeNotes}<p class="mt-2 text-sm text-slate-700 whitespace-pre-line">{detail.job.outcomeNotes}</p>{/if}
-          <p class="mt-2 text-sm text-slate-600">{$t('When the visitor is back, carry on with the repair here.')}</p>
-          <button class="btn-primary w-full mt-4" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('They are back: carry on')}</button>
+          {#if canDesk && people.length}
+            <p class="mt-2 text-sm text-slate-600">{$t('When the visitor is back, give the item to a repairer.')}</p>
+            <div class="mt-3"><GiveTo large jobId={id ?? ""} categoryId={detail.job.itemCategoryId ?? null} category={detail.category?.name ?? null} {people} on:given={givenTo} on:failed={(e) => (error = e.detail.message)} /></div>
+          {/if}
+          {#if !deskOnly}
+            <p class="mt-2 text-sm text-slate-600">{$t('When the visitor is back, carry on with the repair here.')}</p>
+            <button class="btn-primary w-full mt-4" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('They are back: carry on')}</button>
+          {/if}
         </section>
       {:else if status === 'offsite'}
         <section class="card p-5">
           <h2 class="font-semibold flex items-center gap-2"><House size={18} class="text-sky-700" /> {$t('Taken home to work on')}</h2>
           <p class="mt-1 text-sm text-slate-600">{detail.repairer ? $t('{name} took this home.', { name: detail.repairer.displayName }) : $t('A repairer took this home.')}</p>
           {#if detail.job.outcomeNotes}<p class="mt-2 text-sm text-slate-700 whitespace-pre-line">{detail.job.outcomeNotes}</p>{/if}
-          <p class="mt-2 text-sm text-slate-600">{$t('When it is back at the cafe, carry on with the repair here.')}</p>
-          <button class="btn-primary w-full mt-4" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('It is back: carry on')}</button>
+          {#if !deskOnly}
+            <p class="mt-2 text-sm text-slate-600">{$t('When it is back at the cafe, carry on with the repair here.')}</p>
+            <button class="btn-primary w-full mt-4" disabled={busy} on:click={claim}>{busy ? $t('Starting…') : $t('It is back: carry on')}</button>
+          {/if}
         </section>
-      {:else if status === 'in_progress' && !isMine}
+      {:else if status === 'in_progress' && !canRecord}
         <section class="card p-5">
           <h2 class="font-semibold">{$t('{name} is working on this', { name: firstName(detail.repairer?.displayName) || $t('Another repairer') })}</h2>
           <p class="mt-1 text-sm text-slate-600">{$t('Take it over if they have had to stop, or have handed it to you.')}</p>
@@ -407,9 +452,16 @@
             <button class="btn-secondary w-full mt-4" on:click={() => (confirmTakeOver = true)}>{$t('Take over this repair')}</button>
           {/if}
         </section>
-      {:else if isMine}
+      {:else if canRecord}
         <section class="card p-5 space-y-4">
-          <h2 class="font-semibold">{$t('How did it go?')}</h2>
+          {#if forSomeoneElse}
+            <div>
+              <h2 class="font-semibold">{$t('How did it go for {name}?', { name: repairerFirstName })}</h2>
+              <p class="mt-1 text-sm text-slate-600">{$t('{name} is working on this. Record how it went when they bring it back to the desk.', { name: repairerFirstName })}</p>
+            </div>
+          {:else}
+            <h2 class="font-semibold">{$t('How did it go?')}</h2>
+          {/if}
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2" role="radiogroup" aria-label={$t('Outcome')}>
             {#each OUTCOMES as o}
               <button
@@ -421,7 +473,7 @@
               >
                 <svelte:component this={o.icon} size={24} class="mx-auto" />
                 <span class="block mt-1 text-sm font-semibold">{$t(o.label)}</span>
-                <span class="block text-xs leading-tight text-slate-600">{$t(o.hint)}</span>
+                <span class="block text-xs leading-tight text-slate-600">{$t(forSomeoneElse && o.value === 'offsite' ? 'The repairer will bring it back' : o.hint)}</span>
               </button>
             {/each}
           </div>
@@ -549,7 +601,7 @@
           {/if}
           {#if error}<p class="text-sm text-rose-700">{error}</p>{/if}
           <button class="btn-primary w-full" disabled={busy || !outcome || patBlocksFix || negativeSaving || offsiteBlocked} on:click={finish}>
-            {busy ? $t('Saving…') : outcome === 'awaiting_return' ? $t('Save and pause') : outcome === 'offsite' ? $t('Save: I am taking it home') : outcome ? $t('Save and finish') : $t('Choose how it went')}
+            {busy ? $t('Saving…') : outcome === 'awaiting_return' ? $t('Save and pause') : outcome === 'offsite' ? (forSomeoneElse ? $t('Save: {name} is taking it home', { name: repairerFirstName }) : $t('Save: I am taking it home')) : outcome ? $t('Save and finish') : $t('Choose how it went')}
           </button>
 
           <div class="pt-2 border-t border-slate-100">
@@ -559,8 +611,19 @@
                 <button class="btn-ghost btn-sm" on:click={() => (confirmRelease = false)}>{$t('Keep it')}</button>
                 <button class="btn-secondary btn-sm" disabled={busy} on:click={release}>{$t('Put it back')}</button>
               </div>
+            {:else if confirmTakeOver}
+              <p class="text-sm text-slate-700">{$t('Take this repair over from {name}?', { name: repairerFirstName })}</p>
+              <div class="mt-2 grid grid-cols-2 gap-2">
+                <button class="btn-ghost btn-sm" on:click={() => (confirmTakeOver = false)}>{$t('Cancel')}</button>
+                <button class="btn-secondary btn-sm" disabled={busy} on:click={claim}>{$t('Yes, take it over')}</button>
+              </div>
             {:else}
-              <button class="text-sm text-slate-500 hover:text-slate-800 underline underline-offset-2" on:click={() => (confirmRelease = true)}>{$t('Put it back in the queue')}</button>
+              <div class="flex flex-wrap gap-x-5 gap-y-2">
+                <button class="text-sm text-slate-500 hover:text-slate-800 underline underline-offset-2" on:click={() => (confirmRelease = true)}>{$t('Put it back in the queue')}</button>
+                {#if forSomeoneElse && !deskOnly}
+                  <button class="text-sm text-slate-500 hover:text-slate-800 underline underline-offset-2" on:click={() => (confirmTakeOver = true)}>{$t('Take it over myself')}</button>
+                {/if}
+              </div>
             {/if}
           </div>
         </section>
@@ -599,7 +662,7 @@
           {/if}
         </section>
       {/if}
-      {#if error && !isMine}<p class="text-sm text-rose-700">{error}</p>{/if}
+      {#if error && !canRecord}<p class="text-sm text-rose-700">{error}</p>{/if}
     </div>
   </div>
 {/if}

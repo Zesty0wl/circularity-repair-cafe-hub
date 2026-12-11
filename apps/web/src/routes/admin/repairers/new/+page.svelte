@@ -4,11 +4,12 @@
   import { t, tNow } from '$lib/i18n';
   import { ArrowLeft, Laptop } from 'lucide-svelte';
   import { cafe } from '$lib/stores/cafe';
+  import AccessPicker, { roleOf, type Access } from '$lib/components/AccessPicker.svelte';
 
   let categories: any[] = [];
   let displayName = '';
   let email = '';
-  let role: 'admin' | 'repairer' = 'repairer';
+  let access: Access = 'repairer';
   let bio = '';
   let skills: string[] = [];
   /** Helps at Linux sessions. Only asked for when the cafe runs them. */
@@ -29,7 +30,7 @@
     try {
       const res = await api<{ user: { id: string }; resetToken: string }>('/api/admin/users', {
         method: 'POST',
-        json: { displayName, email, role, bio: bio || null, skills, linuxRepairer, joinDate: joinDate || null },
+        json: { displayName, email, ...roleOf(access), bio: bio || null, skills: access === 'desk' ? [] : skills, linuxRepairer: access !== 'desk' && linuxRepairer, joinDate: joinDate || null },
       });
       result = { userId: res.user.id, token: res.resetToken };
     } catch (e: any) {
@@ -43,7 +44,7 @@
 <svelte:head><title>{$t('Add a volunteer')}</title></svelte:head>
 
 <a href="/admin/repairers" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-brand-700"><ArrowLeft size={14} /> {$t('Back to list')}</a>
-<h1 class="text-2xl font-bold mt-1">{$t('Add repairer')}</h1>
+<h1 class="text-2xl font-bold mt-1">{$t('Add a volunteer')}</h1>
 
 {#if result}
   <div class="card p-6 mt-4 max-w-2xl">
@@ -62,13 +63,7 @@
       <label class="label" for="em">{$t('Email')}</label>
       <input id="em" type="email" class="input" bind:value={email} />
     </div>
-    <div>
-      <label class="label" for="ro">{$t('Role')}</label>
-      <select id="ro" class="input" bind:value={role}>
-        <option value="repairer">{$t('Repairer')}</option>
-        <option value="admin">{$t('Admin')}</option>
-      </select>
-    </div>
+    <AccessPicker bind:value={access} />
     <div>
       <label class="label" for="bi">{$t('Short bio (optional)')}</label>
       <textarea id="bi" class="input" rows="2" bind:value={bio}></textarea>
@@ -78,6 +73,8 @@
       <input id="jd" type="date" class="input max-w-xs" max={today} bind:value={joinDate} />
       <p class="text-xs text-slate-500 mt-1">{$t('Leave it empty to use today. If they helped before you used the hub, enter the day they started.')}</p>
     </div>
+    <!-- What they fix. A welcome desk volunteer does not repair. -->
+    {#if access !== 'desk'}
     <div>
       <span class="label">{$t('Skills')}</span>
       <div class="grid grid-cols-2 gap-2">
@@ -104,6 +101,7 @@
           </span>
         </label>
       </div>
+    {/if}
     {/if}
     {#if error}<p class="text-rose-600 text-sm">{error}</p>{/if}
     <div class="flex justify-end"><button class="btn-primary" on:click={submit} disabled={busy}>{$t('Create')}</button></div>

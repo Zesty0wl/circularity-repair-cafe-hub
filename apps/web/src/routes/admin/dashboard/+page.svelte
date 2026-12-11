@@ -34,6 +34,7 @@
     Tv,
     Undo2,
     UserPlus,
+    Users,
     X,
   } from 'lucide-svelte';
 
@@ -329,6 +330,8 @@
 
           <div class="mt-5 flex flex-wrap gap-2">
             <a href="/repairer/checkin" class="btn-primary btn-sm"><UserPlus size={16} /> {$t('Check in a visitor')}</a>
+            <!-- The sign-in sheet for repairers, and giving out repairs. -->
+            <a href="/desk" class="btn-secondary btn-sm"><Users size={16} /> {$t('Who’s here today?')}</a>
             <!-- One button for the screen. The screen's own page has "Show on
                  a screen" for putting it on a TV, so the dashboard does not
                  need a second, similar-sounding button. -->

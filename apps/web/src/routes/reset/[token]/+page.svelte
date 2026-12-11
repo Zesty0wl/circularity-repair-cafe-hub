@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { api } from '$lib/api';
   import { auth } from '$lib/stores/auth';
+  import { homeFor } from '$lib/staff/nav';
   import { t, tNow } from '$lib/i18n';
 
   $: token = $page.params.token;
@@ -22,7 +23,7 @@
         autoRefresh: false,
       });
       auth.set({ accessToken: res.accessToken, user: res.user as any });
-      goto(res.user.role === 'repairer' ? '/repairer' : '/admin/dashboard');
+      goto(homeFor(res.user as any));
     } catch (e: any) {
       error = e?.message || tNow('Reset link expired or invalid');
     } finally { busy = false; }

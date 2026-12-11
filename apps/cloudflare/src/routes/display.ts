@@ -22,6 +22,7 @@ import { localToday } from '../lib/dates.js';
 import { cafes, events, repairJobs, skillCategories, users, venues } from '../db/schema.js';
 import { randomToken } from '../utils/tokens.js';
 import { audit } from '../utils/audit.js';
+import { canRunDesk } from '../lib/desk.js';
 
 /** Finished repairs stay on the display this long, so visitors see theirs is ready. */
 const RECENTLY_FINISHED_MS = 45 * 60 * 1000;
@@ -51,6 +52,25 @@ export async function displayRoutes(app: App): Promise<void> {
     }
     return { token, path: `/display/${token}` };
   });
+
+  // ── For the welcome desk: the same link, so they can put the waiting-room
+  // screen up. Only an admin can replace it.
+  app.get(
+    '/api/repairer/display-link',
+    { preHandler: app.requireRole('super_admin', 'admin', 'repairer', 'desk') },
+    async (request, reply) => {
+      if (!(await canRunDesk(request.auth!))) {
+        reply.code(403).send({ error: 'Only an admin or the welcome desk can open the waiting-room screen', code: 'auth/forbidden' });
+        return;
+      }
+      const token = await displayToken();
+      if (!token) {
+        reply.code(404).send({ error: 'Cafe not initialized', code: 'cafe/missing' });
+        return;
+      }
+      return { token, path: `/display/${token}` };
+    },
+  );
 
   app.post(
     '/api/admin/display-link/regenerate',

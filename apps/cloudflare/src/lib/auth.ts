@@ -13,6 +13,7 @@ import { hubMeta, refreshTokens, users } from '../db/schema.js';
 import { bindings, env } from '../env.js';
 import { hashToken, randomToken, signJwt, verifyJwt } from './crypto.js';
 import type { HubReply, HubRequest, Hook, JWTPayload } from './router.js';
+import { hasDeskAccess } from './desk.js';
 
 export type { JWTPayload };
 export type Role = JWTPayload['role'];
@@ -131,6 +132,8 @@ const ROTATE_GRACE_MS = 60 * 1000;
 
 export async function rotateRefreshToken(rawToken: string): Promise<{
   user: TokenUser;
+  /** Whether they can run the welcome desk, for the menu. Not in the token. */
+  deskAccess: boolean;
   /** New refresh token to set as the cookie, or null to keep the current one. */
   newToken: string | null;
 } | null> {
@@ -144,6 +147,7 @@ export async function rotateRefreshToken(rawToken: string): Promise<{
       role: users.role,
       displayName: users.displayName,
       isActive: users.isActive,
+      deskAccess: users.deskAccess,
     })
     .from(refreshTokens)
     .innerJoin(users, eq(users.id, refreshTokens.userId))
@@ -152,9 +156,10 @@ export async function rotateRefreshToken(rawToken: string): Promise<{
   const row = rows[0];
   if (!row || !row.isActive) return null;
   const user = { id: row.userId, email: row.email, role: row.role, displayName: row.displayName };
+  const deskAccess = hasDeskAccess(row);
 
   if (Date.now() - row.createdAt.getTime() < ROTATE_AFTER_MS) {
-    return { user, newToken: null };
+    return { user, deskAccess, newToken: null };
   }
 
   // Rotate: issue a fresh token with a full lifetime, shorten the old one to
@@ -169,5 +174,5 @@ export async function rotateRefreshToken(rawToken: string): Promise<{
       .where(eq(refreshTokens.id, row.tokenId)),
     db.delete(refreshTokens).where(and(eq(refreshTokens.userId, row.userId), lt(refreshTokens.expiresAt, new Date()))),
   ]);
-  return { user, newToken };
+  return { user, deskAccess, newToken };
 }

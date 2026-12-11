@@ -15,7 +15,7 @@
   import { api, restoreSession } from '$lib/api';
   import { auth } from '$lib/stores/auth';
   import { cafe } from '$lib/stores/cafe';
-  import { homeFor, isAdminRole, isCurrent, navFor, tabsFor } from '$lib/staff/nav';
+  import { canRunDesk, deskOnlyMayOpen, homeFor, isAdminRole, isCurrent, isDeskOnly, navFor, tabsFor } from '$lib/staff/nav';
   import { Globe, LogOut, Menu, ShieldAlert, Wrench, X } from 'lucide-svelte';
   import { t } from '$lib/i18n';
 
@@ -34,7 +34,12 @@
   });
   $: tabs = tabsFor(user);
   $: pathname = $page.url.pathname;
-  $: allowed = !requireAdmin || admin;
+  $: deskOnly = isDeskOnly(user);
+  // A welcome desk volunteer who does not repair has a few pages of their own.
+  $: allowed = (!requireAdmin || admin) && (!deskOnly || deskOnlyMayOpen(pathname));
+  // The queue is the repairers' home. The desk's home is the Desk page, so a
+  // link to the queue (an old bookmark, say) goes there instead.
+  $: if (ready && deskOnly && pathname === '/repairer') goto('/desk', { replaceState: true });
 
   function toSignIn() {
     const here = `${$page.url.pathname}${$page.url.search}`;
@@ -96,7 +101,7 @@
       <div class="border-t border-slate-200 p-3 text-sm space-y-1">
         <div class="px-3 py-2 min-w-0">
           <p class="font-medium text-slate-900 truncate">{user.displayName}</p>
-          <p class="text-xs text-slate-500">{admin ? (user.role === 'super_admin' ? $t('Super admin') : $t('Admin')) : $t('Repairer')}</p>
+          <p class="text-xs text-slate-500">{admin ? (user.role === 'super_admin' ? $t('Super admin') : $t('Admin')) : deskOnly ? $t('Welcome desk') : canRunDesk(user) ? $t('Repairer and welcome desk') : $t('Repairer')}</p>
         </div>
         <a href="/" class="flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"><Globe size={18} class="text-slate-500" /> {$t('View the website')}</a>
         <button type="button" on:click={signOut} class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100"><LogOut size={18} class="text-slate-500" /> {$t('Sign out')}</button>
@@ -170,9 +175,15 @@
         {:else}
           <div class="card p-8 max-w-lg mx-auto text-center mt-8">
             <span class="h-12 w-12 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center"><ShieldAlert size={24} /></span>
-            <h1 class="text-xl font-semibold mt-4">{$t('This page is for admins')}</h1>
-            <p class="mt-2 text-slate-600">{$t('You are signed in as a repairer, so this part of the hub is not open to you. Everything you need for the session is in the repair queue.')}</p>
-            <a href="/repairer" class="btn-primary mt-6">{$t('Go to the repair queue')}</a>
+            {#if deskOnly && !requireAdmin}
+              <h1 class="text-xl font-semibold mt-4">{$t('This page is for repairers')}</h1>
+              <p class="mt-2 text-slate-600">{$t('You are signed in for the welcome desk. Everything you need for the session is on the Desk page.')}</p>
+              <a href="/desk" class="btn-primary mt-6">{$t('Go to the welcome desk')}</a>
+            {:else}
+              <h1 class="text-xl font-semibold mt-4">{$t('This page is for admins')}</h1>
+              <p class="mt-2 text-slate-600">{deskOnly ? $t('You are signed in for the welcome desk, so this part of the hub is not open to you. Everything you need for the session is on the Desk page.') : $t('You are signed in as a repairer, so this part of the hub is not open to you. Everything you need for the session is in the repair queue.')}</p>
+              <a href={deskOnly ? '/desk' : '/repairer'} class="btn-primary mt-6">{deskOnly ? $t('Go to the welcome desk') : $t('Go to the repair queue')}</a>
+            {/if}
           </div>
         {/if}
       </main>

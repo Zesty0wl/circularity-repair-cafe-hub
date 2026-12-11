@@ -8,6 +8,13 @@
   import { firstName } from '$lib/staff/queue';
   import { UserPlus, CheckCircle2, Plus, ArrowLeft, CalendarClock, CalendarOff, Search, X } from 'lucide-svelte';
   import { t, tNow } from '$lib/i18n';
+  import { auth } from '$lib/stores/auth';
+  import { canRunDesk } from '$lib/staff/nav';
+
+  // Whoever runs the welcome desk goes back to the Desk page, everyone else
+  // to the queue.
+  $: atDesk = canRunDesk($auth?.user);
+  $: backHref = atDesk ? '/desk' : '/repairer';
 
   interface SkillCategory { id: string; name: string; icon: string; colour: string }
 
@@ -235,8 +242,8 @@
 <svelte:head><title>{$t('Check in a visitor')}</title></svelte:head>
 
 <div class="max-w-2xl mx-auto">
-  <a href="/repairer" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
-    <ArrowLeft size={16} /> {$t('Back to the queue')}
+  <a href={backHref} class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700">
+    <ArrowLeft size={16} /> {atDesk ? $t('Back to the welcome desk') : $t('Back to the queue')}
   </a>
 
   {#if loading}
@@ -251,7 +258,7 @@
       <span class="h-12 w-12 mx-auto rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center"><CalendarOff size={22} /></span>
       <h1 class="text-2xl font-bold mt-4">{$t('No active event')}</h1>
       <p class="mt-2 text-slate-700">{$t("An admin needs to start (activate) today's event before you can register repairs.")}</p>
-      <a href="/repairer" class="btn-secondary mt-6">{$t('Back to the queue')}</a>
+      <a href={backHref} class="btn-secondary mt-6">{atDesk ? $t('Back to the welcome desk') : $t('Back to the queue')}</a>
     </div>
   {:else if created}
     <div class="card p-8 text-center mt-4">
@@ -275,7 +282,7 @@
         <button type="button" class="btn-primary" on:click={registerAnother}>
           <Plus size={18} /> {$t('Register another item')}
         </button>
-        <a href="/repairer" class="btn-secondary">{$t('Back to the queue')}</a>
+        <a href={backHref} class="btn-secondary">{atDesk ? $t('Back to the welcome desk') : $t('Back to the queue')}</a>
       </div>
     </div>
   {:else}
@@ -445,7 +452,7 @@
       {#if error}<p class="text-sm text-rose-600">{error}</p>{/if}
 
       <div class="flex justify-end gap-3">
-        <a href="/repairer" class="btn-ghost">{$t('Cancel')}</a>
+        <a href={backHref} class="btn-ghost">{$t('Cancel')}</a>
         <button type="submit" class="btn-primary" disabled={busy}>
           {busy ? $t('Registering…') : $t('Register repair')}
         </button>

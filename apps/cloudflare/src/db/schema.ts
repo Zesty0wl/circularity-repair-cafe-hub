@@ -94,7 +94,8 @@ const json = <T = unknown>(name: string) => text(name, { mode: 'json' }).$type<T
 
 // ── Enums ────────────────────────────────────────────────────────────────────
 
-export const USER_ROLES = ['super_admin', 'admin', 'repairer'] as const;
+// "desk" is a welcome desk volunteer who does not repair (see deskAccess).
+export const USER_ROLES = ['super_admin', 'admin', 'repairer', 'desk'] as const;
 export const REPAIR_STATUSES = [
   'waiting',
   'in_progress',
@@ -227,6 +228,9 @@ export const users = sqliteTable('users', {
   showOnHomePage: bool('show_on_home_page').notNull().default(true),
   skills: textArray('skills').notNull().default([]),
   linuxRepairer: bool('linux_repairer').notNull().default(false),
+  // A repairer who also runs the welcome desk. Volunteers with the role
+  // "desk" run it whatever this says, and admins can always.
+  deskAccess: bool('desk_access').notNull().default(false),
   joinDate: date('join_date'),
   repairCountCache: integer('repair_count_cache').notNull().default(0),
   notificationPreferences: json('notification_preferences').notNull().default({}),

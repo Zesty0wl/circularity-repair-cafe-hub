@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { homeFor } from '$lib/staff/nav';
   import { goto } from '$app/navigation';
   import { afterNavigate } from '$app/navigation';
   import { auth, type AuthState } from '$lib/stores/auth';
@@ -72,7 +73,7 @@
           {#if $auth.user.role === 'admin' || $auth.user.role === 'super_admin'}
             <a href="/admin/dashboard" class="btn-primary btn-sm">{$t('Admin')}</a>
           {:else}
-            <a href="/repairer" class="btn-primary btn-sm">{$t('Repairer')}</a>
+            <a href={homeFor($auth.user)} class="btn-primary btn-sm">{$auth.user.role === 'desk' ? $t('Welcome desk') : $t('Repairer')}</a>
           {/if}
         {:else}
           <a href="/login" class="btn-secondary btn-sm">{$t('Sign in')}</a>
@@ -136,7 +137,7 @@
             {#if $auth.user.role === 'admin' || $auth.user.role === 'super_admin'}
               <a href="/admin/dashboard" class="btn-primary !py-3 text-center">{$t('Admin')}</a>
             {:else}
-              <a href="/repairer" class="btn-primary !py-3 text-center">{$t('Repairer')}</a>
+              <a href={homeFor($auth.user)} class="btn-primary !py-3 text-center">{$auth.user.role === 'desk' ? $t('Welcome desk') : $t('Repairer')}</a>
             {/if}
           {:else}
             <a href="/login" class="btn-secondary !py-3 text-center">{$t('Sign in')}</a>

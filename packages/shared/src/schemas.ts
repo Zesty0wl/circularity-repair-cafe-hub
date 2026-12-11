@@ -288,7 +288,8 @@ export const skillCategorySchema = z.object({
 export const userCreateSchema = z.object({
   email: emailSchema,
   displayName: z.string().min(1).max(100),
-  role: z.enum(['super_admin', 'admin', 'repairer']).default('repairer'),
+  // "desk": runs the welcome desk and does not repair.
+  role: z.enum(['super_admin', 'admin', 'repairer', 'desk']).default('repairer'),
   bio: z.string().max(2000).optional().nullable(),
   skills: z.array(z.string()).default([]),
   // The day they first volunteered with the cafe. An admin can set it back to
@@ -303,6 +304,8 @@ export const userCreateSchema = z.object({
   showOnHomePage: z.boolean().default(true),
   // Helps at Linux sessions. Only asked for when the cafe runs them.
   linuxRepairer: z.boolean().default(false),
+  // A repairer who also runs the welcome desk.
+  deskAccess: z.boolean().default(false),
 });
 
 export const userUpdateSchema = userCreateSchema.partial().extend({

@@ -9,6 +9,7 @@ import { rotateRefreshToken } from '../lib/auth.js';
 import { audit } from '../utils/audit.js';
 import { hashToken, randomToken } from '../utils/tokens.js';
 import { env } from '../env.js';
+import { hasDeskAccess } from '../lib/desk.js';
 
 const REFRESH_COOKIE = 'circ_refresh';
 
@@ -101,6 +102,7 @@ export async function authRoutes(app: App): Promise<void> {
           email: user.email,
           displayName: user.displayName,
           role: user.role,
+          deskAccess: hasDeskAccess(user),
           avatarUrl: user.avatarUrl,
         },
       };
@@ -145,6 +147,7 @@ export async function authRoutes(app: App): Promise<void> {
         email: result.user.email,
         displayName: result.user.displayName,
         role: result.user.role,
+        deskAccess: result.deskAccess,
         avatarUrl: null,
       },
     };
@@ -210,6 +213,7 @@ export async function authRoutes(app: App): Promise<void> {
         email: user.email,
         displayName: user.displayName,
         role: user.role,
+        deskAccess: hasDeskAccess(user),
         avatarUrl: user.avatarUrl,
       },
     };

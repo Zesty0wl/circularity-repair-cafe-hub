@@ -330,6 +330,40 @@ console errors except the headless favicon request.
 Left alone, on purpose: "How it works" on the home page is each cafe's own
 text (Settings, Home page), so the demo's wording is not a code change.
 
+### After the run: welcome desk access and "Who's here today?" (11 Dec 2026)
+
+Neil's decisions: each desk volunteer gets their own sign-in; the desk sees
+visitors' details for today's session (it checked them in); and marking
+repairers as here must be easy to find, not hidden at the bottom of the
+Repairers free tab.
+
+- **Four choices per volunteer**, as radio cards that say what each can do:
+  Repairer, Welcome desk, Repairer and welcome desk, Admin. Stored as the
+  role `desk` plus a `desk_access` switch (migration 0015, ADD COLUMN with
+  default 0, so older hubs are unchanged until an admin turns it on).
+- **Server rules** in one place (`apps/cloudflare/src/lib/desk.ts`), read
+  from the database on every request, so turning access off works at once.
+  The desk can mark anyone here or gone, give repairs, and record outcomes
+  and PAT tests, but only at the running session. Desk-only volunteers
+  cannot start repairs, open past repairs, or reach pre-registrations,
+  photos or any admin route. The old "own repair only" checks compared the
+  role to `repairer`, so a new role would have slipped past them; they are
+  now explicit. 19 permission tests (201 in all).
+- **The Desk page** (`/desk`): Check in a visitor; a paper sign-in sheet
+  "Who's here today?" in a fixed order, one big tick per person; waiting
+  items with "Give to" (free people who fix that kind of thing first);
+  Being repaired with "Record outcome"; Coming back; Finished today.
+- **Easy to find:** the Desk is in the menu for admins and anyone with desk
+  access, a tab on phones, a "Who's here today?" button on the dashboard and
+  a card on the Repairers free tab. Repairers not yet marked here see "Are
+  you at this session? I am here" at the top of the queue.
+- **Desk-only volunteers** get a short menu (Welcome desk, Check in a
+  visitor, Waiting-room screen, My profile), land on the Desk, and use the
+  repairer's simple job page, which now says "How did it go for Ada?".
+- Checked: svelte-check 14 (baseline), 201/201 tests, no missing French,
+  screenshots at 1280 and 390 px, and the tick, give and record flows run
+  as a desk volunteer in the local hub.
+
 ## Final report (11 Dec 2026)
 
 ### Scores, before and after
@@ -398,7 +432,7 @@ volunteers. None of this branch is pushed, merged or released.
 - The projects guide suggests shadcn-svelte for this hub, which needs a
   Tailwind v4 upgrade. Out of scope for this run; a separate decision.
 
-- **For Neil (product decision):** should desk volunteers use the
+- **Decided 11 Dec 2026 (built, see the welcome desk entry above):** should desk volunteers use the
   repairer's simple job page (four outcome tiles, one button) during a
   session, with the full admin repair form kept for tidying up afterwards?
   And should volunteers who only run the desk see a shorter menu on the day?

@@ -22,8 +22,7 @@ import { env } from '../env.js';
 import { resolveSaving } from '../services/co2.js';
 import { offsiteProblem } from '../services/offsite.js';
 import { validationFailed } from '../lib/validation.js';
-
-const isAdmin = (role: string) => role === 'admin' || role === 'super_admin';
+import { canRunDesk, hasDeskAccess, isAdminRole as isAdmin, isRunningSession, mayChangeRepair } from '../lib/desk.js';
 
 /**
  * Note that someone is at this session. The event page calls this list
@@ -40,7 +39,7 @@ async function markHere(eventId: string, userId: string): Promise<void> {
 }
 
 export async function repairerRoutes(app: App): Promise<void> {
-  app.addHook('preHandler', app.requireRole('super_admin', 'admin', 'repairer'));
+  app.addHook('preHandler', app.requireRole('super_admin', 'admin', 'repairer', 'desk'));
 
   app.get('/api/repairer/me', async (request) => {
     const me = request.auth!;
@@ -57,6 +56,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       bio: user.bio,
       avatarUrl: user.avatarUrl,
       role: user.role,
+      deskAccess: hasDeskAccess(user),
       skills: user.skills,
       joinDate: user.joinDate,
       repairCountCache: user.repairCountCache,
@@ -253,6 +253,8 @@ export async function repairerRoutes(app: App): Promise<void> {
           displayName: p.displayName,
           role: p.role,
           skills: (p.skills ?? []).map((id) => categoryName.get(id)).filter((n): n is string => Boolean(n)),
+          // The category ids, so the desk can suggest someone who fixes this kind of thing.
+          skillIds: (p.skills ?? []).filter((id) => categoryName.has(id)),
           // The same skills with their category colours, for tags.
           skillTags: (p.skills ?? [])
             .filter((id) => categoryName.has(id))
@@ -267,8 +269,9 @@ export async function repairerRoutes(app: App): Promise<void> {
         };
       })
       // Admins who are not at the session and have no repairs are left out,
-      // so the list is the people who fix things.
-      .filter((r) => r.role === 'repairer' || r.here)
+      // so the list is the people who fix things. Welcome desk volunteers do
+      // not repair, so they are never on it.
+      .filter((r) => r.role !== 'desk' && (r.role === 'repairer' || r.here))
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
 
     return {
@@ -280,8 +283,8 @@ export async function repairerRoutes(app: App): Promise<void> {
     };
   });
 
-  // Say whether someone is at today's session. An admin can do this for
-  // anyone, a repairer only for themselves.
+  // Say whether someone is at today's session. An admin or the welcome desk
+  // can do this for anyone, a repairer only for themselves.
   app.put('/api/repairer/active-event/here', async (request, reply) => {
     const me = request.auth!;
     const body = (request.body ?? {}) as { userId?: unknown; here?: unknown };
@@ -290,8 +293,8 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(400).send({ error: 'Say whether they are here', code: 'validation/failed' });
       return;
     }
-    if (userId !== me.sub && !isAdmin(me.role)) {
-      reply.code(403).send({ error: 'Only an admin can change this for someone else', code: 'auth/forbidden' });
+    if (userId !== me.sub && !(await canRunDesk(me))) {
+      reply.code(403).send({ error: 'Only an admin or the welcome desk can change this for someone else', code: 'auth/forbidden' });
       return;
     }
     const [activeEvent] = await db.select({ id: events.id }).from(events).where(eq(events.status, 'active')).limit(1);
@@ -424,6 +427,12 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'Job not found', code: 'job/not_found' });
       return;
     }
+    // The welcome desk works on today's session only. It does not look back
+    // through visitors' details from past sessions.
+    if (request.auth!.role === 'desk' && rows[0].event.status !== 'active') {
+      reply.code(403).send({ error: 'The welcome desk can only open repairs at the session that is running', code: 'auth/forbidden' });
+      return;
+    }
     const images = await db
       .select()
       .from(repairImages)
@@ -484,7 +493,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'Job not found', code: 'job/not_found' });
       return null;
     }
-    if (job.repairerId !== me.sub && me.role === 'repairer') {
+    if (!(await mayChangeRepair(me, job))) {
       reply.code(403).send({ error: 'Not your job', code: 'job/not_owner' });
       return null;
     }
@@ -563,6 +572,10 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(409).send({ error: 'Job is already finished', code: 'job/already_finished' });
       return;
     }
+    if (me.role === 'desk') {
+      reply.code(403).send({ error: 'The welcome desk gives repairs to repairers. Choose who will do it.', code: 'job/desk_cannot_repair' });
+      return;
+    }
     if (existing.status === 'in_progress' && existing.repairerId === me.sub) {
       // Already mine — no-op
       return withoutVisitorToken(existing);
@@ -588,13 +601,13 @@ export async function repairerRoutes(app: App): Promise<void> {
   });
 
   // The desk gives a repair to a repairer: the same as the repairer pressing
-  // "Start this repair" themselves. Admins only, as for every other change a
-  // person makes to someone else's repair.
+  // "Start this repair" themselves. Admins can do this for any repair, the
+  // welcome desk for repairs at the session that is running.
   app.patch('/api/repairer/jobs/:id/assign', async (request, reply) => {
     const { id } = request.params as { id: string };
     const me = request.auth!;
-    if (!isAdmin(me.role)) {
-      reply.code(403).send({ error: 'Only an admin can give a repair to someone', code: 'auth/forbidden' });
+    if (!(await canRunDesk(me))) {
+      reply.code(403).send({ error: 'Only an admin or the welcome desk can give a repair to someone', code: 'auth/forbidden' });
       return;
     }
     const body = (request.body ?? {}) as { userId?: unknown };
@@ -607,16 +620,20 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'Job not found', code: 'job/not_found' });
       return;
     }
+    if (!isAdmin(me.role) && !(await isRunningSession(existing.eventId))) {
+      reply.code(403).send({ error: 'The welcome desk can only give repairs at the session that is running', code: 'auth/forbidden' });
+      return;
+    }
     if (existing.status === 'completed' || existing.status === 'cannot_repair' || existing.status === 'returned') {
       reply.code(409).send({ error: 'Job is already finished', code: 'job/already_finished' });
       return;
     }
     const [person] = await db
-      .select({ id: users.id, displayName: users.displayName })
+      .select({ id: users.id, displayName: users.displayName, role: users.role })
       .from(users)
       .where(and(eq(users.id, body.userId), eq(users.isActive, true)))
       .limit(1);
-    if (!person) {
+    if (!person || person.role === 'desk') {
       reply.code(404).send({ error: 'Volunteer not found', code: 'user/not_found' });
       return;
     }
@@ -647,7 +664,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'Job not found', code: 'job/not_found' });
       return;
     }
-    if (existing.repairerId !== me.sub && me.role === 'repairer') {
+    if (!(await mayChangeRepair(me, existing))) {
       reply.code(403).send({ error: 'Not your job', code: 'job/not_owner' });
       return;
     }
@@ -717,7 +734,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'Job not found', code: 'job/not_found' });
       return;
     }
-    if (existing.repairerId !== me.sub && me.role === 'repairer') {
+    if (!(await mayChangeRepair(me, existing))) {
       reply.code(403).send({ error: 'Not your job', code: 'job/not_owner' });
       return;
     }
@@ -727,8 +744,11 @@ export async function repairerRoutes(app: App): Promise<void> {
       customerContact:
         isOffsite && body.customerContact !== undefined ? body.customerContact?.trim() || null : existing.customerContact,
     };
+    // Whoever takes an item home is its repairer. The welcome desk does not
+    // repair, so it can only send an item offsite with a repairer named.
+    const offsiteRepairerId = existing.repairerId ?? (me.role === 'desk' ? null : me.sub);
     if (isOffsite) {
-      const problem = offsiteProblem({ repairerId: existing.repairerId ?? me.sub, customerContact: visitor.customerContact });
+      const problem = offsiteProblem({ repairerId: offsiteRepairerId, customerContact: visitor.customerContact });
       if (problem) {
         reply.code(400).send(problem);
         return;
@@ -789,7 +809,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       .update(repairJobs)
       .set({
         status: body.outcome,
-        ...(isOffsite ? { ...visitor, repairerId: existing.repairerId ?? me.sub } : {}),
+        ...(isOffsite ? { ...visitor, repairerId: offsiteRepairerId } : {}),
         outcomeNotes: body.outcomeNotes ?? existing.outcomeNotes ?? null,
         partsUsed: body.partsUsed ?? existing.partsUsed ?? null,
         co2FactorId: factorId,

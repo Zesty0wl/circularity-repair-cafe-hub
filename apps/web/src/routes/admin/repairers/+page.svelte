@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { ACCESS_LABEL, accessOf } from '$lib/components/AccessPicker.svelte';
   import { onMount } from 'svelte';
   import { api } from '$lib/api';
   import { t, tNow, dateLocale } from '$lib/i18n';
@@ -45,7 +46,7 @@
         <tr>
           <td class="px-3 py-2"><a href={`/admin/repairers/${u.id}`} class="text-brand-700 hover:underline">{u.displayName}</a></td>
           <td class="px-3 py-2">{u.email}</td>
-          <td class="px-3 py-2">{$t(u.role === 'super_admin' ? 'Super admin' : u.role === 'admin' ? 'Admin' : 'Repairer')}</td>
+          <td class="px-3 py-2">{$t(ACCESS_LABEL[accessOf(u)])}</td>
           <td class="px-3 py-2 text-xs text-slate-600">{(u.skills || []).length === 0 ? $t('None yet') : (u.skills || []).length === 1 ? $t('{count} skill', { count: 1 }) : $t('{count} skills', { count: (u.skills || []).length })}</td>
           <td class="px-3 py-2 whitespace-nowrap">{joined(u.joinDate)}</td>
           <td class="px-3 py-2">{u.repairCountCache}</td>

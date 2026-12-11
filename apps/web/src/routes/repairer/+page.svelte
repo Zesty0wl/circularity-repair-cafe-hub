@@ -10,8 +10,9 @@
   // Your own totals moved to "My repairs": useful, but not during a session.
   //
   // The Repairers tab shows who is at the session and whether they are free,
-  // so the desk can hand out repairs. An admin can give a waiting repair to
-  // someone straight from its card.
+  // so the desk can hand out repairs. Whoever runs the welcome desk can give
+  // a waiting repair to someone straight from its card. The Desk page has the
+  // full sign-in sheet.
   import { onMount } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
@@ -21,6 +22,8 @@
   import PatBadge from '$lib/components/PatBadge.svelte';
   import TicketCard from '$lib/components/TicketCard.svelte';
   import PersonAvatar from '$lib/components/PersonAvatar.svelte';
+  import GiveTo from '$lib/components/GiveTo.svelte';
+  import { canRunDesk } from '$lib/staff/nav';
   import { WAIT_TONE_CLASS, callNumber, firstName, minutesBetween, sessionTimes, statusLabel, waitTone, formatAgo, formatDuration } from '$lib/staff/queue';
   import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Coffee, House, RefreshCw, User, UserPlus, Users, Wrench, X } from 'lucide-svelte';
   import { currentLocale, dateLocale, t, tNow } from '$lib/i18n';
@@ -53,6 +56,7 @@
     role: string;
     /** Names of the categories they fix. */
     skills: string[];
+    skillIds?: string[];
     /** The same, with each category's colour, for tags. */
     skillTags?: Array<{ name: string; colour: string | null }>;
     avatarUrl?: string | null;
@@ -88,12 +92,13 @@
   let actionError = '';
   let nextSession: NextSession | null = null;
   let now = Date.now();
-  /** The repairer chosen in each waiting card's "Give to" box, by job. */
-  let giveTo: Record<string, string> = {};
   let hereBusy: string | null = null;
 
   $: myId = $auth?.user.id ?? null;
   $: isAdmin = $auth?.user.role === 'admin' || $auth?.user.role === 'super_admin';
+  // Admins, and repairers who also run the welcome desk.
+  $: canDesk = canRunDesk($auth?.user);
+  $: me = repairers.find((r) => r.id === myId);
   $: done = $page.url.searchParams.get('done');
   $: doneOutcome = $page.url.searchParams.get('outcome');
 
@@ -182,24 +187,6 @@
             : tab === 'finished'
               ? finished
               : [];
-
-  /** Give a waiting repair to a repairer, as the desk does. */
-  async function assign(job: Job) {
-    const userId = giveTo[job.id];
-    if (!userId) return;
-    busyId = job.id;
-    actionError = '';
-    try {
-      await api(`/api/repairer/jobs/${job.id}/assign`, { method: 'PATCH', json: { userId } });
-      giveTo = { ...giveTo, [job.id]: '' };
-      await load();
-    } catch (err: any) {
-      actionError = err?.message ?? tNow('Could not give that repair to them');
-      await load();
-    } finally {
-      busyId = null;
-    }
-  }
 
   /** Say someone is, or is not, at this session. */
   async function setHere(person: Repairer, value: boolean) {
@@ -297,7 +284,7 @@
     <div class="flex gap-2 shrink-0">
       <!-- The main button for the desk. A repairer's main job is the next
            item in the list below, so for them it is a quieter button. -->
-      <a href="/repairer/checkin" class={isAdmin ? 'btn-primary' : 'btn-secondary'}><UserPlus size={18} /> {$t('Check in a visitor')}</a>
+      <a href="/repairer/checkin" class={canDesk ? 'btn-primary' : 'btn-secondary'}><UserPlus size={18} /> {$t('Check in a visitor')}</a>
     </div>
   </header>
 
@@ -307,6 +294,16 @@
   {/if}
   {#if actionError}
     <p class="mt-3 text-sm text-rose-700">{actionError}</p>
+  {/if}
+
+  <!-- ── Are you here? ───────────────────────────────────────────── -->
+  <!-- At the top, not down in the Repairers tab, so nobody has to look for it.
+       Saying so lets the desk see you are free. -->
+  {#if me && !me.here}
+    <div class="mt-5 rounded-2xl bg-emerald-50 ring-1 ring-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-emerald-950"><span class="font-semibold">{$t('Are you at this session?')}</span> {$t('Say so, and the desk will see you are free.')}</p>
+      <button class="btn-primary" disabled={hereBusy === me.id} on:click={() => me && setHere(me, true)}>{$t('I am here')}</button>
+    </div>
   {/if}
 
   <!-- ── Your repairs ─────────────────────────────────────────────── -->
@@ -393,10 +390,10 @@
                       </ul>
                     </div>
                   {/if}
-                  {#if r.finishedCount || isAdmin || r.id === myId}
+                  {#if r.finishedCount || canDesk || r.id === myId}
                     <div class="person-section person-foot flex items-center justify-between gap-3 text-sm">
                       <span class="text-slate-600">{#if r.finishedCount}{$t('{n} finished today', { n: r.finishedCount })}{/if}</span>
-                      {#if isAdmin || r.id === myId}
+                      {#if canDesk || r.id === myId}
                         <button class="btn-ghost btn-xs text-slate-600" disabled={hereBusy === r.id} on:click={() => setHere(r, false)}>{$t('Gone home')}</button>
                       {/if}
                     </div>
@@ -443,7 +440,7 @@
             </ul>
           </section>
         {/if}
-        {#if isAdmin && notHere.length}
+        {#if canDesk && notHere.length}
           <details class="card overflow-hidden group" open={here.length === 0}>
             <summary class="cursor-pointer list-none px-4 py-3 flex items-center gap-3 hover:bg-slate-50">
               <span class="flex -space-x-2" aria-hidden="true">
@@ -468,13 +465,16 @@
               {/each}
             </ul>
           </details>
-        {:else if !isAdmin && !repairers.find((r) => r.id === myId)?.here}
-          <div class="card p-4 flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-slate-700">{$t('Are you at this session? Say so, and the desk will see you are free.')}</p>
-            {#if repairers.find((r) => r.id === myId)}
-              <button class="btn-primary btn-sm" disabled={hereBusy === myId} on:click={() => { const me = repairers.find((r) => r.id === myId); if (me) setHere(me, true); }}>{$t('I am here')}</button>
-            {/if}
-          </div>
+        {/if}
+        {#if canDesk}
+          <a href="/desk#here" class="card-link p-4 flex items-center gap-3">
+            <span class="h-10 w-10 rounded-xl bg-paper ring-1 ring-slate-200 text-pine flex items-center justify-center shrink-0"><Users size={20} /></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-semibold text-slate-900">{$t('Who’s here today?')}</span>
+              <span class="block text-sm text-slate-600">{$t('Tick people in and out on the sign-in sheet at the welcome desk.')}</span>
+            </span>
+            <ChevronRight size={18} class="text-slate-500 shrink-0" />
+          </a>
         {/if}
       </div>
     {:else if shown.length === 0}
@@ -519,30 +519,9 @@
                 </p>
                 <div class="flex flex-wrap justify-end gap-2">
                   {#if j.status === 'waiting'}
-                    {#if isAdmin && repairers.length}
+                    {#if canDesk && repairers.length}
                       <!-- The desk gives the repair to someone. Free people come first. -->
-                      <label class="sr-only" for={`give-${j.id}`}>{$t('Give to')}</label>
-                      <select id={`give-${j.id}`} class="input !py-1 !text-sm w-auto max-w-[11rem]" bind:value={giveTo[j.id]}>
-                        <option value="">{$t('Give to…')}</option>
-                        {#if freeNow.length}
-                          <optgroup label={$t('Free now')}>
-                            {#each freeNow as r (r.id)}<option value={r.id}>{r.displayName}</option>{/each}
-                          </optgroup>
-                        {/if}
-                        {#if busyNow.length}
-                          <optgroup label={$t('Busy')}>
-                            {#each busyNow as r (r.id)}<option value={r.id}>{r.displayName}</option>{/each}
-                          </optgroup>
-                        {/if}
-                        {#if notHere.length}
-                          <optgroup label={$t('Not marked as here')}>
-                            {#each notHere as r (r.id)}<option value={r.id}>{r.displayName}</option>{/each}
-                          </optgroup>
-                        {/if}
-                      </select>
-                      {#if giveTo[j.id]}
-                        <button class="btn-secondary btn-sm" disabled={busyId === j.id} on:click={() => assign(j)}>{$t('Give')}</button>
-                      {/if}
+                      <GiveTo jobId={j.id} categoryId={j.categoryId} category={j.category} people={repairers} on:given={load} on:failed={(e) => { actionError = e.detail.message; load(); }} />
                     {/if}
                     <button class="btn-primary btn-sm" disabled={busyId === j.id} on:click={() => start(j)}>{busyId === j.id ? $t('Starting…') : $t('Start this repair')}</button>
                   {:else if j.status === 'offsite'}

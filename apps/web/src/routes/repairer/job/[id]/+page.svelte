@@ -24,9 +24,10 @@
   import { cafe } from '$lib/stores/cafe';
   import CameraCapture from '$lib/components/CameraCapture.svelte';
   import PatBadge from '$lib/components/PatBadge.svelte';
+  import TicketCard from '$lib/components/TicketCard.svelte';
   import { clockTime, firstName, minutesBetween, statusLabel, formatDuration } from '$lib/staff/queue';
   import { PAT_RESULTS, type PatResult } from '@circularity/shared';
-  import { ArrowLeft, Camera as CameraIcon, CheckCircle2, ChevronDown, House, NotebookPen, Package, User, XCircle, Zap } from 'lucide-svelte';
+  import { ArrowLeft, Camera as CameraIcon, CheckCircle2, ChevronDown, Clock, House, NotebookPen, Package, User, Wrench, XCircle, Zap } from 'lucide-svelte';
   import { t, tNow } from '$lib/i18n';
 
   $: id = $page.params.id;
@@ -284,40 +285,45 @@
   <div class="grid lg:grid-cols-5 gap-4 items-start">
     <!-- ── What it is ──────────────────────────────────────────────── -->
     <div class="lg:col-span-3 space-y-4">
-      <header class="card p-5">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="text-xs text-slate-500 tabular-nums">{detail.job.jobNumber}</p>
-            <h1 class="text-2xl font-bold leading-tight mt-0.5">{detail.job.itemDescription}</h1>
-            <p class="text-slate-600 text-sm mt-1">
-              {#if detail.category?.name}<span class="font-medium" style="color: {categoryInk(detail.category.colour)}">{$t(detail.category.name)}</span>{/if}
-              {#if detail.job.itemBrand}{detail.category?.name ? ' · ' : ''}{detail.job.itemBrand}{/if}
-            </p>
-          </div>
-          <div class="flex flex-col items-end gap-1 shrink-0">
+      <header>
+        <TicketCard cardNumber={detail.job.cardNumber} jobNumber={detail.job.jobNumber} large>
+          <div class="flex flex-wrap items-center gap-2">
             <span class="badge badge-{detail.job.status}">{statusLabel(detail.job.status)}</span>
             {#if pat}<PatBadge needed={pat.needed} result={pat.result} />{/if}
           </div>
-        </div>
-        <dl class="mt-4 grid sm:grid-cols-2 gap-3 text-sm">
-          <div class="flex gap-2 items-start">
-            <User size={16} class="text-slate-500 mt-0.5 shrink-0" />
-            <div>
-              <dt class="text-slate-500">{$t('Visitor')}</dt>
-              <dd class="text-slate-900">{detail.job.customerName ?? $t('Not given')}{#if detail.job.customerContact}<span class="block text-slate-600">{detail.job.customerContact}</span>{/if}</dd>
-            </div>
-          </div>
-          <div>
-            <dt class="text-slate-500">{$t('Checked in')}</dt>
-            <dd class="text-slate-900">{clockTime(detail.job.createdAt)} · {$t('waited {duration}', { duration: formatDuration(minutesBetween(detail.job.createdAt, detail.job.acceptedAt ? new Date(detail.job.acceptedAt).getTime() : Date.now())) })}</dd>
-          </div>
-          {#if detail.repairer && (status === 'in_progress' || isFinished)}
-            <div>
-              <dt class="text-slate-500">{isFinished ? $t('Repaired by') : $t('With')}</dt>
-              <dd class="text-slate-900">{isMine ? $t('You') : detail.repairer.displayName}</dd>
-            </div>
+          <h1 class="mt-2 text-2xl md:text-3xl font-bold leading-tight break-words">{detail.job.itemDescription}</h1>
+          {#if detail.category?.name || detail.job.itemBrand}
+            <p class="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              {#if detail.category?.name}<span class="rounded-md px-2 py-0.5 text-xs font-semibold" style="background-color: {categoryTint(detail.category.colour)}; color: {categoryInk(detail.category.colour)}">{$t(detail.category.name)}</span>{/if}
+              {#if detail.job.itemBrand}<span>{detail.job.itemBrand}</span>{/if}
+            </p>
           {/if}
-        </dl>
+          <dl class="mt-4 pt-4 border-t border-slate-100 grid sm:grid-cols-2 gap-x-4 gap-y-3 text-sm">
+            <div class="flex gap-2 items-start">
+              <User size={16} class="text-slate-500 mt-0.5 shrink-0" />
+              <div class="min-w-0">
+                <dt class="text-slate-600">{$t('Visitor')}</dt>
+                <dd class="text-slate-900 font-medium break-words">{detail.job.customerName ?? $t('Not given')}{#if detail.job.customerContact}<span class="block font-normal text-slate-600">{detail.job.customerContact}</span>{/if}</dd>
+              </div>
+            </div>
+            <div class="flex gap-2 items-start">
+              <Clock size={16} class="text-slate-500 mt-0.5 shrink-0" />
+              <div>
+                <dt class="text-slate-600">{$t('Checked in at {time}', { time: clockTime(detail.job.createdAt) })}</dt>
+                <dd class="text-slate-900 font-medium">{$t('Waited {duration}', { duration: formatDuration(minutesBetween(detail.job.createdAt, detail.job.acceptedAt ? new Date(detail.job.acceptedAt).getTime() : Date.now())) })}</dd>
+              </div>
+            </div>
+            {#if detail.repairer && (status === 'in_progress' || isFinished)}
+              <div class="flex gap-2 items-start">
+                <Wrench size={16} class="text-slate-500 mt-0.5 shrink-0" />
+                <div>
+                  <dt class="text-slate-600">{isFinished ? $t('Repaired by') : $t('With')}</dt>
+                  <dd class="text-slate-900 font-medium">{isMine ? $t('You') : detail.repairer.displayName}</dd>
+                </div>
+              </div>
+            {/if}
+          </dl>
+        </TicketCard>
       </header>
 
       <section class="card p-5">

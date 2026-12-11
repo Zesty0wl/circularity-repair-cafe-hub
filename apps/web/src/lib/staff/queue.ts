@@ -93,6 +93,24 @@ export function sessionTimes(start: string | null | undefined, end: string | nul
   return tNow('{start} to {end}', { start: start.slice(0, 5), end: end.slice(0, 5) });
 }
 
+/**
+ * The number people are called by: the visitor's card number if the cafe
+ * hands out numbered cards, or else the part of the repair number after the
+ * year ("2026-0054" becomes "0054"). The waiting-room screen, the queue's
+ * tickets and the dashboard all show this same number.
+ */
+export function callNumber(cardNumber: number | string | null | undefined, jobNumber: string): string {
+  if (cardNumber !== null && cardNumber !== undefined && cardNumber !== '') return String(cardNumber);
+  const dash = jobNumber.lastIndexOf('-');
+  return dash >= 0 ? jobNumber.slice(dash + 1) : jobNumber;
+}
+
+/** Up to two initials, for a person's round name badge. */
+export function initials(name: string | null | undefined): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return parts.map((p) => p[0]).slice(0, 2).join('').toUpperCase() || '?';
+}
+
 /** First name only, for anything a visitor or the room might see. */
 export function firstName(name: string | null | undefined): string {
   return (name ?? '').trim().split(/\s+/)[0] ?? '';

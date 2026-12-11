@@ -19,13 +19,16 @@
   import { auth } from '$lib/stores/auth';
   import { cafe } from '$lib/stores/cafe';
   import PatBadge from '$lib/components/PatBadge.svelte';
-  import { WAIT_TONE_CLASS, firstName, minutesBetween, sessionTimes, statusLabel, waitTone, formatAgo, formatDuration } from '$lib/staff/queue';
-  import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Coffee, House, RefreshCw, UserPlus, Users, Wrench, X } from 'lucide-svelte';
+  import TicketCard from '$lib/components/TicketCard.svelte';
+  import { WAIT_TONE_CLASS, firstName, initials, minutesBetween, sessionTimes, statusLabel, waitTone, formatAgo, formatDuration } from '$lib/staff/queue';
+  import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Coffee, House, RefreshCw, User, UserPlus, Users, Wrench, X } from 'lucide-svelte';
   import { currentLocale, dateLocale, t, tNow } from '$lib/i18n';
 
   interface Job {
     id: string;
     jobNumber: string;
+    /** The numbered card the visitor was given, if the cafe uses them. */
+    cardNumber?: number | null;
     customerName: string | null;
     itemDescription: string;
     faultDescription: string;
@@ -156,12 +159,12 @@
     .sort((a, b) => new Date(b.completedAt ?? b.createdAt).getTime() - new Date(a.completedAt ?? a.createdAt).getTime());
 
   $: tabs = [
-    { key: 'waiting' as Tab, label: 'Waiting', count: waiting.length },
-    { key: 'in_progress' as Tab, label: 'Being repaired', count: beingRepaired.length },
-    ...(paused.length ? [{ key: 'awaiting_return' as Tab, label: 'Coming back', count: paused.length }] : []),
-    ...(takenHome.length ? [{ key: 'offsite' as Tab, label: 'Taken home', count: takenHome.length }] : []),
-    { key: 'finished' as Tab, label: 'Finished', count: finished.length },
-    { key: 'repairers' as Tab, label: 'Repairers free', count: freeNow.length },
+    { key: 'waiting' as Tab, label: 'Waiting', count: waiting.length, dot: 'status-dot-waiting' },
+    { key: 'in_progress' as Tab, label: 'Being repaired', count: beingRepaired.length, dot: 'status-dot-in_progress' },
+    ...(paused.length ? [{ key: 'awaiting_return' as Tab, label: 'Coming back', count: paused.length, dot: 'status-dot-awaiting_return' }] : []),
+    ...(takenHome.length ? [{ key: 'offsite' as Tab, label: 'Taken home', count: takenHome.length, dot: 'status-dot-offsite' }] : []),
+    { key: 'finished' as Tab, label: 'Finished', count: finished.length, dot: 'status-dot-completed' },
+    { key: 'repairers' as Tab, label: 'Repairers free', count: freeNow.length, dot: '' },
   ];
   $: shown =
     tab === 'waiting'
@@ -294,21 +297,6 @@
     </div>
   </header>
 
-  <dl class="mt-5 grid grid-cols-3 gap-2 md:gap-3">
-    <div class="card px-4 py-3">
-      <dt class="text-xs text-slate-500 flex items-center gap-1.5"><span class="status-dot status-dot-waiting"></span> {$t('Waiting')}</dt>
-      <dd class="text-2xl md:text-3xl font-bold text-slate-900">{waiting.length}</dd>
-    </div>
-    <div class="card px-4 py-3">
-      <dt class="text-xs text-slate-500 flex items-center gap-1.5"><span class="status-dot status-dot-in_progress"></span> {$t('Being repaired')}</dt>
-      <dd class="text-2xl md:text-3xl font-bold text-slate-900">{beingRepaired.length}</dd>
-    </div>
-    <div class="card px-4 py-3">
-      <dt class="text-xs text-slate-500 flex items-center gap-1.5"><span class="status-dot status-dot-completed"></span> {$t('Finished')}</dt>
-      <!-- The same word and count as the Finished tab below. -->
-      <dd class="text-2xl md:text-3xl font-bold text-slate-900">{finished.length}</dd>
-    </div>
-  </dl>
 
   {#if loadError}
     <p class="mt-3 text-sm text-amber-800 flex items-center gap-2"><RefreshCw size={14} /> {$t('Could not refresh just now. Trying again shortly.')}</p>
@@ -325,15 +313,17 @@
            which pushed this card past the edge of a phone screen. -->
       <div class="grid grid-cols-[minmax(0,1fr)] md:grid-cols-2 gap-3">
         {#each mine as j (j.id)}
-          <a href={`/repairer/job/${j.id}`} class="card-link p-4 ring-2 ring-blue-200 flex items-center gap-3 min-w-0">
-            <span class="h-11 w-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"><Wrench size={20} /></span>
-            <div class="min-w-0 flex-1">
-              <p class="font-semibold text-slate-900 truncate">{j.itemDescription}</p>
-              <p class="text-sm text-slate-600">{j.jobNumber}{#if j.customerName}{' · '}{firstName(j.customerName)}{/if} · {$t('started {ago}', { ago: formatAgo(minutesBetween(j.acceptedAt ?? j.createdAt, now)) })}</p>
-              {#if j.needsPat || j.patResult}<p class="mt-1"><PatBadge needed={j.needsPat} result={j.patResult} /></p>{/if}
+          <TicketCard href={`/repairer/job/${j.id}`} cardNumber={j.cardNumber} jobNumber={j.jobNumber} highlight>
+            <div class="flex items-start justify-between gap-3">
+              <p class="font-display text-lg font-semibold leading-snug text-slate-900">{j.itemDescription}</p>
+              <span class="mt-0.5 text-sm font-semibold text-brand-700 flex items-center gap-0.5 shrink-0">{$t('Carry on')} <ChevronRight size={16} /></span>
             </div>
-            <span class="text-sm font-semibold text-brand-700 flex items-center gap-1 shrink-0">{$t('Carry on')} <ChevronRight size={16} /></span>
-          </a>
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600">
+              {#if j.customerName}<span class="inline-flex items-center gap-1.5"><User size={14} class="text-slate-500" /> {firstName(j.customerName)}</span>{/if}
+              <span class="inline-flex items-center gap-1.5"><Clock size={14} class="text-slate-500" /> {$t('started {ago}', { ago: formatAgo(minutesBetween(j.acceptedAt ?? j.createdAt, now)) })}</span>
+              {#if j.needsPat || j.patResult}<PatBadge needed={j.needsPat} result={j.patResult} />{/if}
+            </div>
+          </TicketCard>
         {/each}
       </div>
     </section>
@@ -342,22 +332,27 @@
   <!-- ── The queue ────────────────────────────────────────────────── -->
   <section class="mt-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <!-- Wraps onto a second line on a phone, so no tab is cut off at the edge
-           (French labels are longer). -->
-      <div class="flex flex-wrap gap-1 rounded-xl bg-slate-200/70 p-1 max-w-full" role="tablist">
+      <!-- One row of tiles: each shows how many, and is the tab that lists
+           them. (There used to be a row of counts and a row of tabs that said
+           the same thing twice.) -->
+      <div class="grid w-full grid-cols-2 sm:grid-cols-3 lg:flex gap-2" role="tablist">
         {#each tabs as tabItem}
           <button
             role="tab"
             aria-selected={tab === tabItem.key}
-            class="px-3 py-1.5 rounded-lg text-sm whitespace-nowrap {tab === tabItem.key ? 'bg-white shadow-sm font-semibold text-slate-900' : 'text-slate-600 hover:text-slate-900'}"
+            class="queue-tab {tab === tabItem.key ? 'queue-tab-on' : ''}"
             on:click={() => (tab = tabItem.key)}
           >
-            {$t(tabItem.label)} <span class="ml-1 text-xs rounded-full px-1.5 py-0.5 {tab === tabItem.key ? 'bg-slate-100' : 'bg-white/60'}">{tabItem.count}</span>
+            <span class="flex items-center gap-1.5 text-sm {tab === tabItem.key ? 'font-semibold text-slate-900' : 'text-slate-600'}">
+              {#if tabItem.dot}<span class="status-dot {tabItem.dot}"></span>{:else}<Coffee size={14} class="text-emerald-700" />{/if}
+              {$t(tabItem.label)}
+            </span>
+            <span class="font-display text-2xl sm:text-3xl font-semibold leading-none text-slate-900 tabular-nums">{tabItem.count}</span>
           </button>
         {/each}
       </div>
       {#if tab === 'waiting' && mySkills.length}
-        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+        <label class="ml-auto flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
           <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" checked={onlyMine} on:change={(e) => setOnlyMine(e.currentTarget.checked)} />
           {$t('Only things I fix')}
         </label>
@@ -366,7 +361,7 @@
 
     {#if tab === 'repairers'}
       <!-- ── Who is here, and who is free ─────────────────────────────── -->
-      <div class="mt-3 space-y-5">
+      <div class="mt-5 space-y-6">
         {#if here.length === 0}
           <div class="card p-6 text-center text-slate-500">
             {$t('Nobody is marked as here yet. Repairers are marked when they start a repair, or you can mark them below.')}
@@ -377,13 +372,17 @@
             <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><span class="status-dot status-dot-completed"></span> {$t('Free now')}</h3>
             <ul class="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {#each freeNow as r (r.id)}
-                <li class="card p-3 bg-emerald-50/60 ring-emerald-200">
-                  <p class="font-semibold text-slate-900 flex items-center gap-2"><Coffee size={16} class="text-emerald-700" /> {r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
-                  <p class="text-sm text-emerald-800">{freeFor(r)}{#if r.finishedCount}{' · '}{$t('{n} finished today', { n: r.finishedCount })}{/if}</p>
-                  {#if r.skills.length}<p class="mt-1 text-xs text-slate-600">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
-                  {#if isAdmin || r.id === myId}
-                    <button class="mt-2 text-xs text-slate-500 hover:text-slate-800 underline underline-offset-2" disabled={hereBusy === r.id} on:click={() => setHere(r, false)}>{$t('Gone home')}</button>
-                  {/if}
+                <li class="card p-4 flex gap-3 bg-emerald-50/70 ring-emerald-200">
+                  <span class="name-badge bg-emerald-600 text-white" aria-hidden="true">{initials(r.displayName)}</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold text-slate-900 break-words">{r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
+                    <p class="text-sm text-emerald-800 flex items-center gap-1.5"><Coffee size={14} /> {freeFor(r)}</p>
+                    {#if r.finishedCount}<p class="text-sm text-slate-600">{$t('{n} finished today', { n: r.finishedCount })}</p>{/if}
+                    {#if r.skills.length}<p class="mt-1.5 text-xs text-slate-600">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
+                    {#if isAdmin || r.id === myId}
+                      <button class="mt-2 text-sm text-slate-600 hover:text-slate-900 underline underline-offset-2" disabled={hereBusy === r.id} on:click={() => setHere(r, false)}>{$t('Gone home')}</button>
+                    {/if}
+                  </div>
                 </li>
               {/each}
             </ul>
@@ -394,12 +393,21 @@
             <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><span class="status-dot status-dot-in_progress"></span> {$t('Busy')}</h3>
             <ul class="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {#each busyNow as r (r.id)}
-                <li class="card p-3">
-                  <p class="font-semibold text-slate-900 flex items-center gap-2"><Wrench size={16} class="text-blue-700" /> {r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
-                  {#each r.busyWith as b (b.id)}
-                    <p class="text-sm text-slate-600 truncate"><a class="hover:underline" href={`/repairer/job/${b.id}`}>{b.itemDescription}</a> · {formatDuration(minutesBetween(b.since, now))}</p>
-                  {/each}
-                  {#if r.skills.length}<p class="mt-1 text-xs text-slate-500">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
+                <li class="card p-4 flex gap-3">
+                  <span class="name-badge bg-blue-100 text-blue-800" aria-hidden="true">{initials(r.displayName)}</span>
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold text-slate-900 break-words">{r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
+                    <ul class="mt-1 space-y-1">
+                      {#each r.busyWith as b (b.id)}
+                        <li class="text-sm text-slate-700 flex items-center gap-2 min-w-0">
+                          <Wrench size={14} class="text-blue-700 shrink-0" />
+                          <a class="truncate hover:underline underline-offset-2" href={`/repairer/job/${b.id}`}>{b.itemDescription}</a>
+                          <span class="ml-auto shrink-0 text-slate-600 tabular-nums">{formatDuration(minutesBetween(b.since, now))}</span>
+                        </li>
+                      {/each}
+                    </ul>
+                    {#if r.skills.length}<p class="mt-1.5 text-xs text-slate-600">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
+                  </div>
                 </li>
               {/each}
             </ul>
@@ -448,28 +456,25 @@
       <ol class="mt-3 grid lg:grid-cols-2 gap-3">
         {#each shown as j, i (j.id)}
           {@const waited = minutesBetween(j.createdAt, now)}
-          <li class="card p-4 flex gap-4">
-            {#if tab === 'waiting'}
-              <span class="h-9 w-9 shrink-0 rounded-full {i === 0 && !onlyMine ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'} flex items-center justify-center font-bold text-sm" title={$t('Place in the queue')}>{i + 1}</span>
-            {/if}
-            <div class="min-w-0 flex-1">
-              <div class="flex items-start justify-between gap-2">
-                <a href={`/repairer/job/${j.id}`} class="font-semibold text-slate-900 hover:underline leading-snug">{j.itemDescription}</a>
-                {#if tab !== 'waiting'}<span class="badge badge-{j.status} shrink-0">{statusLabel(j.status)}</span>{/if}
+          <li>
+            <TicketCard cardNumber={j.cardNumber} jobNumber={j.jobNumber} note={tab === 'waiting' && i === 0 && !onlyMine ? $t('Next') : ''} class="h-full">
+              <div class="flex items-start justify-between gap-3">
+                <a href={`/repairer/job/${j.id}`} class="font-display text-lg font-semibold leading-snug text-slate-900 hover:underline underline-offset-2">{j.itemDescription}</a>
+                {#if j.category}<span class="shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold" style="background-color: {categoryTint(j.categoryColour)}; color: {categoryInk(j.categoryColour)}">{$t(j.category)}</span>{/if}
               </div>
-              <p class="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span class="tabular-nums">{j.jobNumber}</span>
-                {#if j.category}<span class="rounded px-1.5 py-0.5 font-medium" style="background-color: {categoryTint(j.categoryColour)}; color: {categoryInk(j.categoryColour)}">{$t(j.category)}</span>{/if}
+              {#if j.faultDescription}<p class="mt-1 text-[0.9375rem] leading-snug text-slate-700 line-clamp-2">{j.faultDescription}</p>{/if}
+              <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600">
+                {#if j.customerName}<span class="inline-flex items-center gap-1.5"><User size={14} class="text-slate-500" /> {firstName(j.customerName)}</span>{/if}
                 {#if j.itemBrand}<span>{j.itemBrand}</span>{/if}
-                {#if j.customerName}<span>· {firstName(j.customerName)}</span>{/if}
+                <!-- Only the Finished tab mixes outcomes, so only it needs the badge. -->
+                {#if tab === 'finished'}<span class="badge badge-{j.status}">{statusLabel(j.status)}</span>{/if}
                 <PatBadge needed={j.needsPat} result={j.patResult} />
-              </p>
-              <p class="mt-2 text-sm text-slate-700 line-clamp-2">{j.faultDescription}</p>
-              <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+              </div>
+              <div class="ticket-foot">
                 <p class="text-sm flex items-center gap-1.5 {tab === 'waiting' ? WAIT_TONE_CLASS[waitTone(waited)] : 'text-slate-500'}">
                   <Clock size={14} />
                   {#if tab === 'waiting'}{$t('Waiting {duration}', { duration: formatDuration(waited) })}
-                  {:else if tab === 'in_progress'}{$t('{who} · {duration}', { who: j.repairerId === myId ? $t('With you') : $t('With {name}', { name: firstName(j.repairerName) || $t('someone') }), duration: formatDuration(minutesBetween(j.acceptedAt ?? j.createdAt, now)) })}
+                  {:else if tab === 'in_progress'}{j.repairerId === myId ? $t('With you for {duration}', { duration: formatDuration(minutesBetween(j.acceptedAt ?? j.createdAt, now)) }) : $t('With {name} for {duration}', { name: firstName(j.repairerName) || $t('someone'), duration: formatDuration(minutesBetween(j.acceptedAt ?? j.createdAt, now)) })}
                   {:else if j.repairerName}{firstName(j.repairerName)}
                   {:else}{$t('Checked in at {time}', { time: new Date(j.createdAt).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) })}{/if}
                 </p>
@@ -520,7 +525,7 @@
                   {/if}
                 </div>
               </div>
-            </div>
+            </TicketCard>
           </li>
         {/each}
       </ol>

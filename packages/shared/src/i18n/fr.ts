@@ -3149,4 +3149,8 @@ export const fr: Record<string, string> = {
   'Typical time': 'Durée habituelle',
   'An admin can find the current link on the waiting-room screen page, under "Put this on a TV".': 'Un administrateur trouvera le lien actuel sur la page de l’écran de la salle d’attente, sous « Afficher sur une télévision ».',
   'Give to someone else…': 'Confier à quelqu’un d’autre…',
+  Card: 'Carte',
+  'With you for {duration}': 'Avec vous depuis {duration}',
+  'With {name} for {duration}': 'Avec {name} depuis {duration}',
+  'Waited {duration}': 'Attente : {duration}',
 };

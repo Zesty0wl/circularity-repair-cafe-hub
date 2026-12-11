@@ -21,7 +21,7 @@
   import ScreenLinkDialog from '$lib/components/ScreenLinkDialog.svelte';
   import StartSessionDialog from '$lib/components/StartSessionDialog.svelte';
   import { activityLink, groupActivity } from '$lib/staff/activity';
-  import { WAIT_TONE_CLASS, averageRepairMinutes, firstName, formatMinutes, minutesBetween, sessionTimes, waitTone, formatDuration } from '$lib/staff/queue';
+  import { WAIT_TONE_CLASS, averageRepairMinutes, callNumber, firstName, formatMinutes, minutesBetween, sessionTimes, waitTone, formatDuration } from '$lib/staff/queue';
   import {
     AlertTriangle,
     CalendarPlus,
@@ -40,6 +40,8 @@
   interface DashJob {
     id: string;
     jobNumber: string;
+    /** The visitor's numbered card, if the cafe uses them. */
+    cardNumber?: number | null;
     itemDescription: string;
     customerName: string | null;
     status: string;
@@ -378,10 +380,10 @@
                   {@const m = minutesBetween(j.createdAt, now)}
                   <li>
                     <a href={`/admin/repairs/${j.id}`} class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50">
-                      <span class="h-6 w-6 rounded-full bg-slate-100 text-xs font-semibold flex items-center justify-center shrink-0">{i + 1}</span>
+                      <span class="ticket-chip">{callNumber(j.cardNumber, j.jobNumber)}</span>
                       <span class="min-w-0 flex-1">
-                        <span class="block text-sm font-medium truncate">{j.itemDescription}</span>
-                        <span class="block text-xs text-slate-500 truncate">{j.jobNumber}{#if j.category}{' · '}{$t(j.category)}{/if}</span>
+                        <span class="block text-sm font-semibold text-slate-900 truncate">{j.itemDescription}</span>
+                        <span class="block text-xs text-slate-600 truncate">{#if i === 0}<span class="font-semibold text-amber-800">{$t('Next')}</span>{#if j.category}{', '}{/if}{/if}{#if j.category}{$t(j.category)}{/if}</span>
                       </span>
                       <span class="text-xs shrink-0 {WAIT_TONE_CLASS[waitTone(m)]}">{formatMinutes(m)}</span>
                     </a>
@@ -401,10 +403,10 @@
                 {#each inProgress as j}
                   <li>
                     <a href={`/admin/repairs/${j.id}`} class="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50">
-                      <span class="h-8 w-8 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold flex items-center justify-center shrink-0" title={j.repairerName ?? ''}>{(j.repairerName ?? '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('')}</span>
+                      <span class="ticket-chip">{callNumber(j.cardNumber, j.jobNumber)}</span>
                       <span class="min-w-0 flex-1">
-                        <span class="block text-sm font-medium truncate">{j.itemDescription}</span>
-                        <span class="block text-xs text-slate-500 truncate">{firstName(j.repairerName) || $t('Someone')} · {j.jobNumber}</span>
+                        <span class="block text-sm font-semibold text-slate-900 truncate">{j.itemDescription}</span>
+                        <span class="block text-xs text-slate-600 truncate">{$t('With {name}', { name: firstName(j.repairerName) || $t('someone') })}</span>
                       </span>
                       <span class="text-xs text-slate-500 shrink-0">{formatMinutes(minutesBetween(j.acceptedAt ?? j.createdAt, now))}</span>
                     </a>

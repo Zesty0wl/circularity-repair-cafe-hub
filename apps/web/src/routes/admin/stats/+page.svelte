@@ -193,9 +193,9 @@
 {#if overview}
   <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mt-4">
     <div class="card p-4">
-      <div class="flex items-center gap-2 text-slate-500 text-xs"><CalendarDays size={14} /> {$t('Events')}</div>
+      <div class="flex items-center gap-2 text-slate-500 text-xs"><CalendarDays size={14} /> {$t('Sessions')}</div>
       <p class="text-2xl font-bold mt-1">{overview.eventCount}</p>
-      <p class="text-xs text-slate-500 mt-0.5">{$t('{n} avg per event', { n: overview.avgRepairsPerEvent })}</p>
+      <p class="text-xs text-slate-500 mt-0.5">{$t('About {n} each session', { n: Math.round(overview.avgRepairsPerEvent) })}</p>
     </div>
     <div class="card p-4">
       <div class="flex items-center gap-2 text-slate-500 text-xs"><Wrench size={14} /> {$t('Items in')}</div>
@@ -288,7 +288,7 @@
 <!-- ── Events table ──────────────────────────────────────────────── -->
 <section class="mt-6">
   <div class="flex items-baseline justify-between mb-2">
-    <h2 class="text-lg font-semibold">{$t('Events ({range})', { range: $t(RANGE_LABELS[range]).toLowerCase() })}</h2>
+    <h2 class="text-lg font-semibold">{$t('Sessions ({range})', { range: $t(RANGE_LABELS[range]).toLowerCase() })}</h2>
     <p class="text-xs text-slate-500">{events.length === 1 ? $t('{n} event', { n: events.length }) : $t('{n} events', { n: events.length })}</p>
   </div>
   {#if events.length === 0}

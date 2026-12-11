@@ -308,7 +308,7 @@
               {/if}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-mono text-slate-500">#{job.jobNumber}</span>
+                  <span class="text-xs tabular-nums text-slate-500">#{job.jobNumber}</span>
                   <span class="badge badge-{job.status}">
                     {#if job.status === 'waiting'}<Hourglass size={12} />{/if}
                     {#if job.status === 'in_progress'}<Clock size={12} />{/if}

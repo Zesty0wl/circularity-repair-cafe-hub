@@ -32,7 +32,7 @@
 
 <main>
   <PageHeader
-    eyebrow={$t('Skills & team')}
+    eyebrow={$t('What we repair')}
     title={$t('What we repair')}
     lede={$t('Meet our volunteers and see the kinds of items they can help you fix.')}
   >
@@ -52,11 +52,14 @@
               <Icon icon={categoryIcon(cat.icon, cat.name)} width="24" height="24" />
             </div>
             <p class="mt-3 font-medium text-pine">{$t(cat.name)}</p>
-            <p class="text-xs text-slate-500">
-              {cat.repairerCount === 1
-                ? $t('{count} volunteer', { count: cat.repairerCount })
-                : $t('{count} volunteers', { count: cat.repairerCount })}
-            </p>
+            <!-- No "0 volunteers": to a visitor that reads as "nobody can help". -->
+            {#if cat.repairerCount > 0}
+              <p class="text-xs text-slate-500">
+                {cat.repairerCount === 1
+                  ? $t('{count} volunteer', { count: cat.repairerCount })
+                  : $t('{count} volunteers', { count: cat.repairerCount })}
+              </p>
+            {/if}
           </div>
         {/each}
       </div>

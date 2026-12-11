@@ -91,7 +91,7 @@
 
   async function resetLink() {
     const res = await api<{ token: string }>(`/api/admin/users/${id}/reset-link`, { method: 'POST', json: {} });
-    prompt(tNow('Reset link (14-day expiry, single use):'), `${window.location.origin}/reset/${res.token}`);
+    prompt(tNow('Copy this link and send it to them. They can use it once, within 14 days, to set a new password:'), `${window.location.origin}/reset/${res.token}`);
   }
 
   async function del() {
@@ -234,7 +234,7 @@
     {/if}
     {#if error}<p class="text-rose-600 text-sm">{error}</p>{/if}
     <div class="flex justify-between gap-2 flex-wrap">
-      <button class="btn-ghost" on:click={resetLink}>{$t('Generate password reset link')}</button>
+      <button class="btn-ghost" on:click={resetLink}>{$t('Make a new sign-in link')}</button>
       <button class="btn-primary" on:click={save} disabled={busy}>{$t('Save')}</button>
     </div>
   </div>

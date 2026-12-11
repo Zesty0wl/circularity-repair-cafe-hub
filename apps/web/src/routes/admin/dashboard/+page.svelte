@@ -210,7 +210,13 @@
   $: overdue = waiting.filter((j) => minutesBetween(j.createdAt, now) >= 30);
   $: typicalRepair = averageRepairMinutes(jobs);
   $: typicalWait = (() => {
-    const waits = jobs.filter((j) => j.acceptedAt).map((j) => minutesBetween(j.createdAt, new Date(j.acceptedAt!).getTime()));
+    // Count the people still waiting too, with their wait so far. Counting
+    // only items already picked up said "under a minute" right beside a
+    // list of people who had waited 20 minutes.
+    const waits = [
+      ...jobs.filter((j) => j.acceptedAt).map((j) => minutesBetween(j.createdAt, new Date(j.acceptedAt!).getTime())),
+      ...waiting.map((j) => minutesBetween(j.createdAt, now)),
+    ];
     return waits.length ? Math.round(waits.reduce((a, b) => a + b, 0) / waits.length) : null;
   })();
   $: segments = [
@@ -382,7 +388,7 @@
                       <span class="h-6 w-6 rounded-full bg-slate-100 text-xs font-semibold flex items-center justify-center shrink-0">{i + 1}</span>
                       <span class="min-w-0 flex-1">
                         <span class="block text-sm font-medium truncate">{j.itemDescription}</span>
-                        <span class="block text-xs text-slate-500 truncate">{j.jobNumber}{#if j.category} · {$t(j.category)}{/if}</span>
+                        <span class="block text-xs text-slate-500 truncate">{j.jobNumber}{#if j.category}{' · '}{$t(j.category)}{/if}</span>
                       </span>
                       <span class="text-xs shrink-0 {WAIT_TONE_CLASS[waitTone(m)]}">{formatMinutes(m)}</span>
                     </a>
@@ -528,7 +534,7 @@
               <li>
                 <a href={`/admin/repairs/${j.id}`} class="block px-4 py-2.5 hover:bg-slate-50">
                   <span class="block text-sm font-medium truncate">{j.itemDescription}</span>
-                  <span class="block text-xs text-slate-500 truncate">{j.jobNumber} · {shortDate(j.eventDate)}{#if j.customerName} · {firstName(j.customerName)}{/if}</span>
+                  <span class="block text-xs text-slate-500 truncate">{j.jobNumber} · {shortDate(j.eventDate)}{#if j.customerName}{' · '}{firstName(j.customerName)}{/if}</span>
                 </a>
               </li>
             {/each}

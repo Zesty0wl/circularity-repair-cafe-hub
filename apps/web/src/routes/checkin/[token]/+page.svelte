@@ -630,7 +630,7 @@
             <span class="h-16 w-16 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center"><CheckCircle2 size={32} /></span>
             <h1 class="text-3xl font-bold mt-5">{$t("Got it, we're on it!")}</h1>
             <p class="mt-3 text-slate-700 text-lg">{$t('Your repair has been sent to our team.')}</p>
-            <p class="mt-4 text-sm uppercase tracking-wide text-slate-500">{$t('Your job number')}</p>
+            <p class="mt-4 text-sm uppercase tracking-wide text-slate-500">{$t('Your repair number')}</p>
             <p class="text-5xl font-extrabold text-brand-700 mt-1 tracking-wide">{createdJob.jobNumber}</p>
             <p class="mt-5 text-slate-700">{$t('A repairer will come and find you shortly.')}</p>
             <p class="mt-1 text-slate-700">{$t('Please have a seat and hold on to your item.')}</p>

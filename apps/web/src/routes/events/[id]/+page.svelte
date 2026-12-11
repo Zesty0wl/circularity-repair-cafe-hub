@@ -165,7 +165,7 @@
           <p class="flex items-start gap-2.5">
             <MapPin size={18} class="text-clay shrink-0 mt-0.5" />
             <span>
-              {event.venue.name}{#if event.venue.address}<br />{event.venue.address}{/if}{#if event.venue.postcode} · {event.venue.postcode}{/if}
+              {event.venue.name}{#if event.venue.address}<br />{event.venue.address}{/if}{#if event.venue.postcode}{' · '}{event.venue.postcode}{/if}
             </span>
           </p>
         </div>

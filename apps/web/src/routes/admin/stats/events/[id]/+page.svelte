@@ -250,7 +250,7 @@
           <tbody class="divide-y divide-slate-100">
             {#each detail.jobs as j}
               <tr>
-                <td class="px-3 py-2 font-mono text-xs text-slate-500">{j.jobNumber}</td>
+                <td class="px-3 py-2 tabular-nums text-xs text-slate-500">{j.jobNumber}</td>
                 <td class="px-3 py-2 text-slate-900">
                   {j.itemDescription}{#if j.itemBrand} <span class="text-slate-500">· {j.itemBrand}</span>{/if}
                 </td>

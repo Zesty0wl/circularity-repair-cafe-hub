@@ -150,7 +150,7 @@
 <svelte:head><title>{$t('All repairs')}</title></svelte:head>
 
 <div class="flex justify-between items-center gap-2">
-  <h1 class="text-2xl font-bold">{$t('Repairs')}</h1>
+  <h1 class="text-2xl font-bold">{$t('All repairs')}</h1>
   <div class="flex gap-2">
     <a href="/repairer/checkin" class="btn-primary">{$t('Add a repair')}</a>
     <button class="btn-secondary" on:click={exportCsv}>{$t('Download as a spreadsheet')}</button>
@@ -256,7 +256,7 @@
           <th class="px-3 py-2">{$t('Item')}</th>
           <th class="px-3 py-2">{$t('Visitor')}</th>
           <th class="px-3 py-2">{$t('Repairer')}</th>
-          <th class="px-3 py-2">{$t('Outcome')}</th>
+          <th class="px-3 py-2">{$t('Where it is up to')}</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
@@ -264,7 +264,7 @@
           {@const w = waited(r)}
           <tr>
             <td class="px-3 py-2 whitespace-nowrap">{relativeDay(r.eventDate)} <span class="text-slate-600">{clock(r.createdAt)}</span></td>
-            <td class="px-3 py-2 font-mono whitespace-nowrap"><a href={`/admin/repairs/${r.id}`} class="text-brand-700 hover:underline">{r.jobNumber}</a></td>
+            <td class="px-3 py-2 tabular-nums whitespace-nowrap"><a href={`/admin/repairs/${r.id}`} class="text-brand-700 hover:underline">{r.jobNumber}</a></td>
             <td class="px-3 py-2 whitespace-nowrap {r.status === 'waiting' && w !== null ? WAIT_TONE_CLASS[waitTone(w)] : 'text-slate-600'}">
               {#if w === null}-{:else if r.status === 'waiting'}{$t('{duration} so far', { duration: formatDuration(w) })}{:else}{formatDuration(w)}{/if}
             </td>

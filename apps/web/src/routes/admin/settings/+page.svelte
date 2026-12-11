@@ -480,9 +480,9 @@
   }
 
   async function purgePii() {
-    if (!confirm(tNow('Purge expired customer PII now? This cannot be undone.'))) return;
+    if (!confirm(tNow('Delete the old visitors’ names and contact details now? This cannot be undone.'))) return;
     const res = await api<{ purged: number }>('/api/admin/repairs/purge-expired-pii', { method: 'POST', json: {} });
-    alert(tNow('Purged PII from {count} jobs.', { count: res.purged }));
+    alert(tNow('Deleted the details from {count} repairs.', { count: res.purged }));
   }
 
   async function loadBackupInfo() {
@@ -522,11 +522,26 @@
 
 <h1 class="text-2xl font-bold">{$t('Settings')}</h1>
 
-<div class="mt-3 flex gap-2 flex-wrap">
-  {#each [['profile','Cafe profile'],['home','Home page'],['linux','Linux Repair Cafe'],['gallery','Gallery'],['local','Local cafes'],['preferences','Check-in & preferences'],['seo','SEO & analytics'],['gdpr','GDPR'],['telemetry','Sharing our numbers'], ...(isSuperAdmin ? [['backup','Backup & restore']] : []),['about','About']] as [key, label]}
-    <button class="btn-{tab === key ? 'primary' : 'secondary'} btn-sm" on:click={() => (tab = key as Tab)}>{$t(label)}</button>
-  {/each}
-  <a href="/admin/settings/users" class="btn-secondary btn-sm">{$t('Users…')}</a>
+<!-- Two short rows instead of one long one: the tabs most cafes need, then
+     the ones set once and rarely touched. -->
+<div class="mt-3 space-y-2">
+  <div class="flex gap-3 items-start">
+    <span class="text-sm font-medium text-slate-600 w-28 shrink-0 pt-2">{$t('Most used')}</span>
+    <div class="flex gap-2 flex-wrap">
+    {#each [['profile','Your cafe'],['home','Home page'],['gallery','Photo gallery'],['preferences','Check-in and options']] as [key, label]}
+      <button class="btn-{tab === key ? 'primary' : 'secondary'} btn-sm" on:click={() => (tab = key as Tab)}>{$t(label)}</button>
+    {/each}
+    </div>
+  </div>
+  <div class="flex gap-3 items-start">
+    <span class="text-sm font-medium text-slate-600 w-28 shrink-0 pt-2">{$t('Less often')}</span>
+    <div class="flex gap-2 flex-wrap">
+    {#each [['local','Local cafes'],['linux','Linux Repair Cafe'],['seo','Search engines and visitor counts'],['gdpr','Privacy'],['telemetry','Sharing our numbers'], ...(isSuperAdmin ? [['backup','Backup and restore']] : []),['about','About']] as [key, label]}
+      <button class="btn-{tab === key ? 'primary' : 'secondary'} btn-sm" on:click={() => (tab = key as Tab)}>{$t(label)}</button>
+    {/each}
+    <a href="/admin/settings/users" class="btn-secondary btn-sm">{$t('Users…')}</a>
+    </div>
+  </div>
 </div>
 
 {#if cafe}
@@ -534,12 +549,12 @@
     <div class="card p-6 mt-4 max-w-2xl space-y-4">
       <div><label class="label" for="cn">{$t('Cafe name')}</label><input id="cn" class="input" bind:value={cafe.name} /></div>
       <div><label class="label" for="tg">{$t('Tagline')}</label><input id="tg" class="input" bind:value={cafe.tagline} /></div>
-      <div><label class="label" for="de">{$t('Short description')}</label><textarea id="de" class="input" rows="3" bind:value={cafe.description}></textarea><p class="text-xs text-slate-500 mt-1">{$t('Appears under the hero. For longer copy, use the Home page tab.')}</p></div>
+      <div><label class="label" for="de">{$t('Short description')}</label><textarea id="de" class="input" rows="3" bind:value={cafe.description}></textarea><p class="text-xs text-slate-500 mt-1">{$t('Shown under the big heading on your home page. For more text, use the Home page tab.')}</p></div>
       <div class="grid sm:grid-cols-2 gap-3">
         <div><label class="label" for="em">{$t('Contact email')}</label><input id="em" class="input" type="email" bind:value={cafe.contactEmail} /></div>
         <div><label class="label" for="ph">{$t('Phone')}</label><input id="ph" class="input" bind:value={cafe.contactPhone} /></div>
       </div>
-      <div><label class="label" for="pu">{$t('Public URL')}</label><input id="pu" class="input" bind:value={cafe.publicUrl} /><p class="text-xs text-slate-500 mt-1">{$t('Used in QR codes and public links. Must match your reverse-proxy domain.')}</p></div>
+      <div><label class="label" for="pu">{$t('Public URL')}</label><input id="pu" class="input" bind:value={cafe.publicUrl} /><p class="text-xs text-slate-500 mt-1">{$t('The web address people use to reach this hub, for example https://repair.yourtown.org. QR codes and links use it.')}</p></div>
       <div>
         <label class="label" for="du">{$t('Donate link')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></label>
         <input id="du" class="input" type="url" placeholder="https://www.justgiving.com/…" bind:value={cafe.donateUrl} />
@@ -613,13 +628,13 @@
           />
           <button type="button" class="btn-ghost btn-sm" on:click={() => (primaryColorInput = DEFAULT_PRIMARY)}>{$t('Reset')}</button>
         </div>
-        <p class="text-xs text-slate-500 mt-1">{$t("Used for links, headings, focus states and text accents across your site. Leave at the Circularity default teal, or set your cafe's own colour. Stored as #rrggbb hex.")}</p>
+        <p class="text-xs text-slate-500 mt-1">{$t("Used for links and headings across your site. Keep the standard teal, or choose your cafe's own colour.")}</p>
       </div>
       <div>
         <span class="label">{$t('Accent / button colour')}</span>
         <label class="flex items-center gap-2 text-sm text-slate-700 mb-2">
           <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" bind:checked={accentEnabled} />
-          {$t('Use a separate colour for call-to-action buttons')}
+          {$t('Use a different colour for the main buttons')}
         </label>
         {#if accentEnabled}
           <div class="flex items-center gap-3">
@@ -640,7 +655,7 @@
             />
           </div>
         {/if}
-        <p class="text-xs text-slate-500 mt-1">{$t('Buttons use this colour instead of the brand colour. Useful when your brand colour is dark (best for text) but you want a brighter call-to-action. Keep button labels bold and 16px+ for contrast.')}</p>
+        <p class="text-xs text-slate-500 mt-1">{$t('The main buttons use this colour instead. Useful when your own colour is dark and you want brighter buttons.')}</p>
       </div>
       <div class="grid sm:grid-cols-2 gap-3">
         <div>
@@ -669,13 +684,13 @@
           <span class="label">{$t('Logo')}</span>
           {#if cafe.logoUrl}<img src={cafe.logoUrl} alt={$t('logo')} class="h-16 mb-2 bg-slate-100 rounded-lg p-1" />{/if}
           <input type="file" accept="image/png,image/jpeg,image/webp" bind:files={logoFile} on:change={() => uploadAsset('logo', logoFile)} />
-          <p class="text-xs text-slate-500 mt-1">{$t('Square works best. Shown in the header and on the home page hero.')}</p>
+          <p class="text-xs text-slate-500 mt-1">{$t('A square picture works best. It is shown at the top of every page.')}</p>
         </div>
         <div>
           <span class="label">{$t('Banner')}</span>
           {#if cafe.bannerUrl}<img src={cafe.bannerUrl} alt={$t('banner')} class="h-16 mb-2 rounded-lg object-cover" />{/if}
           <input type="file" accept="image/png,image/jpeg,image/webp" bind:files={bannerFile} on:change={() => uploadAsset('banner', bannerFile)} />
-          <p class="text-xs text-slate-500 mt-1">{$t('Wide image (~1600×600). Used as the home-page hero background.')}</p>
+          <p class="text-xs text-slate-500 mt-1">{$t('A wide picture, about 1600 by 600 pixels. It goes behind the big heading at the top of your home page.')}</p>
         </div>
       </div>
 
@@ -1211,7 +1226,7 @@
           <span>{$t('Give each visitor a numbered card at check-in')}</span>
         </label>
         <p class="text-sm text-slate-600">
-          {$t('Some cafes keep a set of numbered cards, from 1 to 50 or fewer. A volunteer hands one to each visitor and uses the number to call them. When this is on, the "Check in a visitor" page asks which card was handed out, and the waiting-room screen shows the card number instead of the job number. A number is free again once the item is collected, so the same cards can be used all session.')}
+          {$t('Some cafes keep a set of numbered cards, from 1 to 50 or fewer. A volunteer hands one to each visitor and uses the number to call them. When this is on, the "Check in a visitor" page asks which card was handed out, and the waiting-room screen shows the card number instead of the repair number. A number is free again once the item is collected, so the same cards can be used all session.')}
         </p>
       </section>
 
@@ -1336,7 +1351,7 @@
       <div class="flex items-center justify-end gap-3 pt-2 border-t">
         {#if seoSaved}<span class="text-sm text-brand-700">{$t('Saved.')}</span>{/if}
         {#if seoError}<span class="text-sm text-red-700">{seoError}</span>{/if}
-        <button class="btn-primary" on:click={saveSeo} disabled={busy}>{$t('Save SEO & analytics')}</button>
+        <button class="btn-primary" on:click={saveSeo} disabled={busy}>{$t('Save')}</button>
       </div>
     </div>
   {/if}

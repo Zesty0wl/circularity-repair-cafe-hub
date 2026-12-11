@@ -287,7 +287,7 @@
       <header class="card p-5">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <p class="text-xs text-slate-500 font-mono">{detail.job.jobNumber}</p>
+            <p class="text-xs text-slate-500 tabular-nums">{detail.job.jobNumber}</p>
             <h1 class="text-2xl font-bold leading-tight mt-0.5">{detail.job.itemDescription}</h1>
             <p class="text-slate-600 text-sm mt-1">
               {#if detail.category?.name}<span class="font-medium" style="color: {categoryInk(detail.category.colour)}">{$t(detail.category.name)}</span>{/if}

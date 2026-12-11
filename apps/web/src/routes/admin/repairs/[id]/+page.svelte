@@ -311,7 +311,7 @@
   <!-- The item's name is what people remember, so it is the title. The
        number is there for matching paper cards and labels. -->
   <h1 class="text-2xl font-bold mt-1">{detail.job.itemDescription || detail.job.jobNumber}</h1>
-  <p class="text-slate-600"><span class="font-mono">{detail.job.jobNumber}</span> · {detail.event?.name} · {relativeDay(detail.event?.date, { weekday: 'long', year: true })}</p>
+  <p class="text-slate-600"><span class="tabular-nums">{detail.job.jobNumber}</span> · {detail.event?.name} · {relativeDay(detail.event?.date, { weekday: 'long', year: true })}</p>
 
   <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
     <span class="badge badge-{detail.job.status}">{statusLabel(detail.job.status)}</span>
@@ -327,76 +327,6 @@
     {/if}
   </div>
 
-  {#if detail.pat}
-    <!-- The PAT test, while the cafe does PAT tests. An admin can record the
-         result here at any time, also after the repair is finished. -->
-    <div class="card p-4 mt-4 max-w-2xl space-y-3">
-      <h2 class="font-semibold flex items-center gap-1.5"><Zap size={16} class="text-amber-700" /> {$t('Electrical safety test (PAT)')}</h2>
-      <label class="flex items-start gap-3 text-sm cursor-pointer">
-        <input
-          type="checkbox"
-          class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5"
-          checked={detail.pat.needed}
-          on:change={(e) => setElectrical(e.currentTarget.checked)}
-        />
-        <span>
-          <span class="font-medium text-slate-900">{$t('This is an electrical item')}</span>
-          <span class="block text-xs text-slate-500">
-            {#if detail.pat.itemIsElectrical === null}{$t('Set from its category.')}{:else}{$t('Changed for this item.')}{/if}
-            {$t('Electrical items need a PAT test.')}
-          </span>
-        </span>
-      </label>
-
-      {#if detail.pat.result && !changingPat}
-        <div class="text-sm">
-          <p class="flex flex-wrap items-center gap-2">
-            <PatBadge result={detail.pat.result} />
-            <span class="text-slate-600">
-              {#if detail.pat.testedByName && detail.pat.testedAt}{$t('Recorded by {name} on {date}', { name: detail.pat.testedByName, date: new Date(detail.pat.testedAt).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }) })}{:else if detail.pat.testedByName}{$t('Recorded by {name}', { name: detail.pat.testedByName })}{:else if detail.pat.testedAt} {$t('on {date}', { date: new Date(detail.pat.testedAt).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }) })}{/if}
-            </span>
-          </p>
-          {#if detail.pat.notes}<p class="mt-1 text-slate-700 whitespace-pre-line">{detail.pat.notes}</p>{/if}
-          {#if detail.pat.result === 'fail' && detail.job.status === 'completed'}
-            <p class="mt-2 text-amber-900 bg-amber-50 rounded-lg px-3 py-2">{$t('This item failed its PAT test, but its status is Completed. Change the status to Cannot repair, or record a new result.')}</p>
-          {/if}
-          <button type="button" class="mt-2 text-sm text-slate-600 underline underline-offset-2" on:click={() => { changingPat = true; patChoice = null; patNotes = ''; patError = ''; }}>{$t('Record a new result')}</button>
-        </div>
-      {:else if detail.pat.needed || changingPat}
-        <div>
-          {#if !detail.pat.result}<p class="text-sm text-slate-600">{$t('No result recorded yet.')}</p>{/if}
-          <p class="mt-2 text-sm font-medium text-slate-900">{$t('Test result')}</p>
-          <div class="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={$t('Test result')}>
-            {#each PAT_RESULTS as r}
-              <button
-                type="button"
-                role="radio"
-                aria-checked={patChoice === r.value}
-                class="rounded-lg px-2 py-2 text-sm font-medium ring-1 transition {patChoice === r.value
-                  ? r.value === 'pass'
-                    ? 'ring-2 ring-emerald-500 bg-emerald-50 text-emerald-900'
-                    : r.value === 'fail'
-                      ? 'ring-2 ring-rose-500 bg-rose-50 text-rose-900'
-                      : 'ring-2 ring-slate-500 bg-slate-50 text-slate-900'
-                  : 'ring-slate-200 bg-white hover:bg-slate-50 text-slate-700'}"
-                on:click={() => (patChoice = r.value)}
-              >{$t(r.label)}</button>
-            {/each}
-          </div>
-          <label class="label mt-3" for="patnotes">{$t('Notes about the test')} <span class="font-normal text-slate-600">{$t('(optional)')}</span></label>
-          <input id="patnotes" class="input" maxlength="500" placeholder={$t('For example: battery only, or why it failed')} bind:value={patNotes} />
-          <p class="mt-1 text-xs text-slate-500">{$t('Your name and the time are saved with the result.')}</p>
-          <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
-            {#if changingPat}
-              <button type="button" class="btn-ghost" disabled={savingPat} on:click={() => { changingPat = false; patChoice = null; patError = ''; }}>{$t('Cancel')}</button>
-            {/if}
-            <button type="button" class="btn-primary" disabled={savingPat || !patChoice} on:click={savePat}>{savingPat ? $t('Saving…') : $t('Save test result')}</button>
-          </div>
-        </div>
-      {/if}
-      {#if patError}<p class="text-sm text-rose-700">{patError}</p>{/if}
-    </div>
-  {/if}
 
   {#if detail.preRegistration}
     <div class="card p-4 mt-4 max-w-2xl">
@@ -555,15 +485,92 @@
     </div>
     {/if}
     {#if saveError}<p class="text-sm text-rose-700">{saveError}</p>{/if}
-    <div class="flex flex-wrap items-center justify-end gap-3">
+    <!-- While there are unsaved changes the Save button stays in view at the
+         bottom of the screen, so nobody has to scroll to find it or wonder
+         whether their change was kept. -->
+    <div class="flex flex-wrap items-center justify-end gap-3 {dirty ? 'sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 z-10 -mx-6 -mb-6 px-6 py-4 bg-amber-50 ring-1 ring-amber-200 rounded-b-2xl' : ''}">
       {#if dirty}
-        <p class="text-sm text-amber-800">{$t('You have changes that are not saved yet.')}</p>
+        <p class="text-sm text-amber-900 font-medium">{$t('You have changes that are not saved yet.')}</p>
       {:else if savedAt}
         <p class="text-sm text-emerald-700 flex items-center gap-1.5"><CheckCircle2 size={16} /> {$t('Saved at {time}.', { time: clock(savedAt) })}</p>
       {/if}
       <button class="btn-primary" on:click={save} disabled={busy || negativeSaving || offsiteBlocked}>{busy ? $t('Saving…') : $t('Save changes')}</button>
     </div>
   </div>
+
+  <!-- Below the main details: most people open this page to correct
+       something, not to record the electrical test. -->
+  {#if detail.pat}
+    <!-- The PAT test, while the cafe does PAT tests. An admin can record the
+         result here at any time, also after the repair is finished. -->
+    <div class="card p-4 mt-4 max-w-2xl space-y-3">
+      <h2 class="font-semibold flex items-center gap-1.5"><Zap size={16} class="text-amber-700" /> {$t('Electrical safety test (PAT)')}</h2>
+      <label class="flex items-start gap-3 text-sm cursor-pointer">
+        <input
+          type="checkbox"
+          class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5"
+          checked={detail.pat.needed}
+          on:change={(e) => setElectrical(e.currentTarget.checked)}
+        />
+        <span>
+          <span class="font-medium text-slate-900">{$t('This is an electrical item')}</span>
+          <span class="block text-xs text-slate-500">
+            {#if detail.pat.itemIsElectrical === null}{$t('Set from its category.')}{:else}{$t('Changed for this item.')}{/if}
+            {$t('Electrical items need a PAT test.')}
+          </span>
+        </span>
+      </label>
+
+      {#if detail.pat.result && !changingPat}
+        <div class="text-sm">
+          <p class="flex flex-wrap items-center gap-2">
+            <PatBadge result={detail.pat.result} />
+            <span class="text-slate-600">
+              {#if detail.pat.testedByName && detail.pat.testedAt}{$t('Recorded by {name} on {date}', { name: detail.pat.testedByName, date: new Date(detail.pat.testedAt).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }) })}{:else if detail.pat.testedByName}{$t('Recorded by {name}', { name: detail.pat.testedByName })}{:else if detail.pat.testedAt} {$t('on {date}', { date: new Date(detail.pat.testedAt).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }) })}{/if}
+            </span>
+          </p>
+          {#if detail.pat.notes}<p class="mt-1 text-slate-700 whitespace-pre-line">{detail.pat.notes}</p>{/if}
+          {#if detail.pat.result === 'fail' && detail.job.status === 'completed'}
+            <p class="mt-2 text-amber-900 bg-amber-50 rounded-lg px-3 py-2">{$t('This item failed its PAT test, but its status is Completed. Change the status to Cannot repair, or record a new result.')}</p>
+          {/if}
+          <button type="button" class="mt-2 text-sm text-slate-600 underline underline-offset-2" on:click={() => { changingPat = true; patChoice = null; patNotes = ''; patError = ''; }}>{$t('Record a new result')}</button>
+        </div>
+      {:else if detail.pat.needed || changingPat}
+        <div>
+          {#if !detail.pat.result}<p class="text-sm text-slate-600">{$t('No result recorded yet.')}</p>{/if}
+          <p class="mt-2 text-sm font-medium text-slate-900">{$t('Test result')}</p>
+          <div class="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={$t('Test result')}>
+            {#each PAT_RESULTS as r}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={patChoice === r.value}
+                class="rounded-lg px-2 py-2 text-sm font-medium ring-1 transition {patChoice === r.value
+                  ? r.value === 'pass'
+                    ? 'ring-2 ring-emerald-500 bg-emerald-50 text-emerald-900'
+                    : r.value === 'fail'
+                      ? 'ring-2 ring-rose-500 bg-rose-50 text-rose-900'
+                      : 'ring-2 ring-slate-500 bg-slate-50 text-slate-900'
+                  : 'ring-slate-200 bg-white hover:bg-slate-50 text-slate-700'}"
+                on:click={() => (patChoice = r.value)}
+              >{$t(r.label)}</button>
+            {/each}
+          </div>
+          <label class="label mt-3" for="patnotes">{$t('Notes about the test')} <span class="font-normal text-slate-600">{$t('(optional)')}</span></label>
+          <input id="patnotes" class="input" maxlength="500" placeholder={$t('For example: battery only, or why it failed')} bind:value={patNotes} />
+          <p class="mt-1 text-xs text-slate-500">{$t('Your name and the time are saved with the result.')}</p>
+          <div class="mt-3 flex flex-wrap items-center justify-end gap-2">
+            {#if changingPat}
+              <button type="button" class="btn-ghost" disabled={savingPat} on:click={() => { changingPat = false; patChoice = null; patError = ''; }}>{$t('Cancel')}</button>
+            {/if}
+            {#if !patChoice}<p class="text-sm text-slate-600 mr-auto">{$t('Choose a result first.')}</p>{/if}
+            <button type="button" class="btn-primary" disabled={savingPat || !patChoice} on:click={savePat}>{savingPat ? $t('Saving…') : $t('Save test result')}</button>
+          </div>
+        </div>
+      {/if}
+      {#if patError}<p class="text-sm text-rose-700">{patError}</p>{/if}
+    </div>
+  {/if}
 
   {#if detail.images?.length}
     <section class="mt-6">
@@ -584,7 +591,7 @@
         <p class="font-semibold text-rose-900">{$t('Delete this repair')}</p>
         <p class="text-sm text-rose-700">{$t('Permanently removes this repair record and any photos. This cannot be undone.')}</p>
       </div>
-      <button class="btn-danger shrink-0" disabled={deleting} on:click={deleteRepair}>
+      <button class="btn-danger-outline shrink-0" disabled={deleting} on:click={deleteRepair}>
         {deleting ? $t('Deleting…') : $t('Delete repair')}
       </button>
     </div>

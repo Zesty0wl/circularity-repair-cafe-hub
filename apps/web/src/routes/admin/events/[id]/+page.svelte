@@ -260,7 +260,7 @@
         <img src={detail.event.qrCodeUrl} alt={$t('QR Code')} class="mt-3 w-48 h-48" />
         <p class="mt-2 text-xs text-slate-500 break-all">{checkInUrl()}</p>
         <div class="mt-3 flex flex-wrap gap-2">
-          <a href={detail.event.qrCodeUrl} download class="btn-secondary btn-sm"><Download size={14} /> {$t('Download PNG')}</a>
+          <a href={detail.event.qrCodeUrl} download class="btn-secondary btn-sm"><Download size={14} /> {$t('Download the QR code')}</a>
           <a href={`/admin/events/${id}/print`} target="_blank" class="btn-secondary btn-sm"><Printer size={14} /> {$t('Print view')}</a>
           {#if detail.event.status !== 'active'}
             <!-- Not during a session: the posters on the wall would stop working. -->
@@ -320,7 +320,8 @@
         <p class="mt-1 text-xs text-slate-500">{$t('Shown to visitors on the public events page.')}</p>
       </div>
 
-      <label class="mt-3 flex items-center gap-2"><input type="checkbox" checked={detail.event.isPublished} on:change={(e) => update({ isPublished: e.currentTarget.checked })} /> {$t('Published on public calendar')}</label>
+      <!-- The website switch is the banner at the top of the page; a second
+           tick box here did the same thing in different words. -->
 
       {#if $cafeProfile?.linuxEnabled}
         <label class="mt-3 flex items-start gap-2">
@@ -335,7 +336,7 @@
       {/if}
 
       <div class="mt-3">
-        <label class="label" for="notes">{$t('Admin notes')}</label>
+        <label class="label" for="notes">{$t('Notes for organisers')}</label>
         <textarea id="notes" class="input" rows="3" on:blur={(e) => update({ notes: e.currentTarget.value })}>{detail.event.notes ?? ''}</textarea>
         <p class="mt-1 text-xs text-slate-500">{$t('Only visible here, never to visitors.')}</p>
       </div>
@@ -343,7 +344,7 @@
   </div>
 
   <section class="mt-6">
-    <h2 class="text-lg font-semibold mb-2">{$t('Attending repairers')}</h2>
+    <h2 class="text-lg font-semibold mb-2">{$t('Repairers coming to this session')}</h2>
     <div class="card p-4 grid sm:grid-cols-2 md:grid-cols-3 gap-2">
       {#each users.filter((u: any) => u.isActive) as u}
         {@const attending = detail.attending.find((a: any) => a.userId === u.id)}
@@ -366,7 +367,7 @@
           {#each detail.jobs as j}
             <tr>
               <td class="px-3 py-2"><a href={`/admin/repairs/${j.id}`} class="font-medium text-brand-700 hover:underline">{j.itemDescription}</a></td>
-              <td class="px-3 py-2 font-mono text-slate-600">{j.jobNumber}</td>
+              <td class="px-3 py-2 tabular-nums text-slate-600">{j.jobNumber}</td>
               <td class="px-3 py-2">{j.customerName ?? '-'}</td>
               <td class="px-3 py-2"><span class="badge badge-{j.status}">{statusLabel(j.status)}</span></td>
             </tr>

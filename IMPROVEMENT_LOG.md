@@ -173,6 +173,70 @@ Not done yet (next pass): the repair page still has three places that save;
 session page; monospace repair numbers; "Fixed today" vs "Finished" on the
 queue; Settings jargon and the Volunteers data-tidy box.
 
+Critique after pass 2 (independent reviewer): "better, but only a little;
+most of the gain is in risk and wording". Scores 0:5 1:6 2:5 3:6 4:6 5:6 6:5
+7:6 8:5 9:6 10:3 11:5 12:6. Weakest screen: still the admin repair page
+(three ways to save, asks the item's kind twice, solid red Delete). Also:
+the rename was unfinished (desk check-in "customer" and "job number",
+Statistics "Events", the TV page's own bar, "Outcome", "Add repairer"); the
+dashboard wait sentence; "0 volunteers" on What we repair; a missing space
+before "·" on about five screens; visitor check-in shows "Step 1 of 4" and
+"25%".
+
+Not taken, on purpose: the reviewer suggested removing the "Give to..."
+choice on desk queue cards and the "Repairers free" tab. Testers asked for
+both in December (1.19.0, feedback items 3 and 7), so they stay.
+
+### Pass 3: finish the words, calm Volunteers and Settings, the repair page (11 Dec 2026)
+Plan: the pass 2 critique's problems 1 to 6, 8, 9 and 10 (part), skipping
+the two that undo tester requests.
+
+Done:
+- **Admin repair page:** the Save bar sticks to the bottom of the screen
+  (above the phone tab bar) whenever there are unsaved changes, tinted, with
+  "You have changes that are not saved yet." The electrical test moved below
+  the main details. Its faded Save button now says "Choose a result first."
+  Delete is an outlined button.
+- **Settings:** the 11 tabs sit in two labelled rows, "Most used" (Your
+  cafe, Home page, Photo gallery, Check-in and options) and "Less often".
+  "SEO & analytics" is "Search engines and visitor counts", "GDPR" is
+  "Privacy". Help text rewritten: no "reverse-proxy domain", "#rrggbb hex",
+  "call-to-action", "hero", "16px+", "PII" or "purge".
+- **Volunteers:** the join-date tidy-up box moved below the list, grey not
+  amber, and closed until "Show who" is pressed. The "Active" badge is plain
+  text (a tap switched someone off with no warning) and "Reset link" on each
+  row is now "Open". On a person's page, "Make a new sign-in link". Roles in
+  words, not `super_admin`. "Add a volunteer".
+- **Words finished:** desk check-in "About the visitor" and "repair number";
+  visitor check-in "Your repair number"; Statistics "Sessions" and "About 9
+  each session"; the waiting-room screen's own bar ("Organiser view", "What
+  visitors see") and tab title; All repairs title and "Where it is up to"
+  column; "What we repair" for the public skills page and footer.
+- **Session page:** the "Published on public calendar" tick box is gone (the
+  green banner does the same); "Download the QR code"; "Notes for
+  organisers"; "Repairers coming to this session".
+- **Dashboard:** "People wait about..." now counts the people still waiting.
+- **Public:** on the day of a session the home page's main button is "Where
+  to find us today", to that session's page with directions. "What we repair"
+  no longer shows "0 volunteers".
+- **Visitor check-in:** "Step 2 of 4" without the extra percentage.
+- **Fixed a layout bug:** Svelte drops the space at the start of an `{#if}`
+  block, so lines like "2026-0055· Tools" lost their space in 8 places.
+- Repair numbers use normal figures (`tabular-nums`) instead of a code font.
+
+- Settings tab rows keep their buttons beside the row label when they wrap;
+  the last "hero" hint rewritten. Volunteers says "None yet" instead of "0
+  skills".
+
+Verified: shared and worker typecheck clean; svelte-check same 14 old errors;
+web build clean; 182/182 tests; all new strings have French. Measured: no
+text under 12.5 px outside the Statistics calendar; 0 to 2 low-contrast
+texts per page; controls under 32 px on Volunteers down from 24 to 9.
+
+The check-in page's `/favicon.ico` 404 is headless Chrome asking for the
+old default name; every page links `/favicon.svg` (or the cafe's own), so it
+is left alone.
+
 ## Open questions and decisions
 
 - The skill's HIG plugin covers native apps only, so this run uses the

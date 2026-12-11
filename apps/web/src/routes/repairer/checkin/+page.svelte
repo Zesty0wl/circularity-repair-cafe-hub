@@ -263,7 +263,7 @@
         <p class="text-5xl font-extrabold text-brand-700 mt-1 tracking-wide">{created.cardNumber}</p>
         <p class="text-sm text-slate-500 mt-1">{$t('Job number')} {created.jobNumber}</p>
         <p class="mt-5 text-slate-600">
-          {$t("The visitor keeps card {number}, and we call them by that number. Write the job number on the item's tag, so we can match the item back to them.", { number: created.cardNumber })}
+          {$t("The visitor keeps card {number}, and we call them by that number. Write the repair number on the item's tag, so we can match the item back to them.", { number: created.cardNumber })}
         </p>
       {:else}
         <p class="mt-6 text-sm uppercase tracking-wide text-slate-500">{$t('Job number')}</p>
@@ -323,7 +323,7 @@
     <header class="mt-4">
       <h1 class="text-2xl font-bold flex items-center gap-2"><UserPlus size={22} /> {$t('Register a repair')}</h1>
       <p class="mt-1 text-slate-600">{$t("For a visitor who can't check in on their own device.")}</p>
-      <p class="mt-1 text-sm text-slate-500">{activeEvent.name}{#if activeEvent.venueName} · {activeEvent.venueName}{/if}</p>
+      <p class="mt-1 text-sm text-slate-500">{activeEvent.name}{#if activeEvent.venueName}{' · '}{activeEvent.venueName}{/if}</p>
     </header>
 
     <form class="card p-6 mt-4 space-y-6" on:submit|preventDefault={submit}>
@@ -422,8 +422,8 @@
 
       <!-- Customer (optional) -->
       <fieldset class="border-t border-slate-200 pt-5">
-        <legend class="text-sm font-semibold text-slate-700">{$t('About the customer')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></legend>
-        <p class="text-sm text-slate-500 mt-1">{$t('Leave blank to register the item anonymously. The job number is enough to find them.')}</p>
+        <legend class="text-sm font-semibold text-slate-700">{$t('About the visitor')} <span class="font-normal text-slate-500">{$t('(optional)')}</span></legend>
+        <p class="text-sm text-slate-500 mt-1">{$t('You can leave this blank. The repair number is enough to find them.')}</p>
         <div class="mt-4 grid sm:grid-cols-2 gap-4">
           <div>
             <label class="label" for="cn">{$t('First name')}</label>

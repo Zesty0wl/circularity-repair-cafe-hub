@@ -224,7 +224,10 @@
       {/if}
 
       <div class="mt-8 flex flex-col sm:flex-row flex-wrap gap-3 sm:justify-center">
-        {#if upcomingEvents.length > 0}
+        {#if nextEvent && isToday(nextEvent.date)}
+          <!-- On the day, visitors want to know where to go, not what is next. -->
+          <a href={`/events/${nextEvent.id}`} class="btn-primary !bg-white !text-brand-800 hover:!bg-slate-100"><MapPin size={18} /> {$t('Where to find us today')}</a>
+        {:else if upcomingEvents.length > 0}
           <a href="#when" class="btn-primary !bg-white !text-brand-800 hover:!bg-slate-100"><Calendar size={18} /> {$t('See upcoming events')}</a>
         {:else}
           <a href="/events" class="btn-primary !bg-white !text-brand-800 hover:!bg-slate-100"><Calendar size={18} /> {$t('See upcoming events')}</a>

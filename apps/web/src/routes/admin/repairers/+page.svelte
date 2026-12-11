@@ -17,27 +17,13 @@
     return new Date(`${date}T12:00:00Z`).toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric' });
   }
 
-  async function toggleActive(u: any) {
-    await api(`/api/admin/users/${u.id}`, { method: 'PATCH', json: { isActive: !u.isActive } });
-    load();
-  }
-
-  async function resetLink(id: string) {
-    const res = await api<{ token: string }>(`/api/admin/users/${id}/reset-link`, { method: 'POST', json: {} });
-    const url = `${window.location.origin}/reset/${res.token}`;
-    prompt(tNow('Reset link (14-day expiry, single use):'), url);
-  }
 </script>
 
 <svelte:head><title>{$t('Volunteers')}</title></svelte:head>
 
 <div class="flex justify-between items-center">
   <h1 class="text-2xl font-bold">{$t('Volunteers')}</h1>
-  <a href="/admin/repairers/new" class="btn-primary">{$t('Add repairer')}</a>
-</div>
-
-<div class="mt-4">
-  <JoinDateSuggestions suggestions={joinDates} on:updated={load} />
+  <a href="/admin/repairers/new" class="btn-primary">{$t('Add a volunteer')}</a>
 </div>
 
 <div class="card mt-4 overflow-x-auto">
@@ -59,14 +45,21 @@
         <tr>
           <td class="px-3 py-2"><a href={`/admin/repairers/${u.id}`} class="text-brand-700 hover:underline">{u.displayName}</a></td>
           <td class="px-3 py-2">{u.email}</td>
-          <td class="px-3 py-2"><span class="badge bg-slate-100 text-slate-700">{$t(u.role)}</span></td>
-          <td class="px-3 py-2 text-xs text-slate-600">{(u.skills || []).length === 1 ? $t('{count} skill', { count: 1 }) : $t('{count} skills', { count: (u.skills || []).length })}</td>
+          <td class="px-3 py-2">{$t(u.role === 'super_admin' ? 'Super admin' : u.role === 'admin' ? 'Admin' : 'Repairer')}</td>
+          <td class="px-3 py-2 text-xs text-slate-600">{(u.skills || []).length === 0 ? $t('None yet') : (u.skills || []).length === 1 ? $t('{count} skill', { count: 1 }) : $t('{count} skills', { count: (u.skills || []).length })}</td>
           <td class="px-3 py-2 whitespace-nowrap">{joined(u.joinDate)}</td>
           <td class="px-3 py-2">{u.repairCountCache}</td>
-          <td class="px-3 py-2"><button class="badge {u.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}" on:click={() => toggleActive(u)}>{u.isActive ? $t('Yes') : $t('No')}</button></td>
-          <td class="px-3 py-2 text-right"><button class="btn-ghost btn-sm" on:click={() => resetLink(u.id)}>{$t('Reset link')}</button></td>
+          <!-- Plain text. A tap on the old badge switched someone off with no
+               warning. Change it, or send a new sign-in link, on the
+               person's own page. -->
+          <td class="px-3 py-2">{u.isActive ? $t('Yes') : $t('No')}</td>
+          <td class="px-3 py-2 text-right"><a class="btn-ghost btn-sm" href={`/admin/repairers/${u.id}`}>{$t('Open')}</a></td>
         </tr>
       {/each}
     </tbody>
   </table>
+</div>
+
+<div class="mt-6">
+  <JoinDateSuggestions suggestions={joinDates} on:updated={load} />
 </div>

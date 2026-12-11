@@ -137,7 +137,7 @@
   });
 </script>
 
-<svelte:head><title>{$t('Live board')}</title></svelte:head>
+<svelte:head><title>{$t('Waiting-room screen')}</title></svelte:head>
 
 {#if ready}
   <!-- svelte-ignore a11y-no-static-element-interactions -->
@@ -153,8 +153,8 @@
           </select>
         {/if}
         <div class="seg" role="group" aria-label={$t('View', undefined, 'noun')}>
-          <button class:on={view === 'control'} on:click={() => setView('control')}><Users size={16} /> <span class="hide-sm">{$t('Admin view')}</span></button>
-          <button class:on={view !== 'control'} on:click={() => setView('display')}><Tv size={16} /> <span class="hide-sm">{$t('Waiting-room view')}</span></button>
+          <button class:on={view === 'control'} on:click={() => setView('control')}><Users size={16} /> <span class="hide-sm">{$t('Organiser view')}</span></button>
+          <button class:on={view !== 'control'} on:click={() => setView('display')}><Tv size={16} /> <span class="hide-sm">{$t('What visitors see')}</span></button>
         </div>
         <span class="spacer"></span>
         {#if lastError}<span class="bar-error">{$t('Could not refresh')}</span>{/if}
@@ -173,7 +173,7 @@
 
     {#if view === 'display' && controlsVisible}
       <div class="float">
-        <button on:click={() => setView('control')}><ArrowLeft size={16} /> {$t('Admin view')}</button>
+        <button on:click={() => setView('control')}><ArrowLeft size={16} /> {$t('Organiser view')}</button>
         <button on:click={() => size(-1)} aria-label={$t('Smaller text')}><Minus size={16} /></button>
         <button on:click={() => size(1)} aria-label={$t('Bigger text')}><Plus size={16} /></button>
         <button on:click={toggleFullscreen} aria-label={$t('Full screen')}>{#if fullscreen}<Minimize2 size={16} />{:else}<Maximize2 size={16} />{/if}</button>

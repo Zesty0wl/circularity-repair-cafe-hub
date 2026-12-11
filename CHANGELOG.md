@@ -2,6 +2,87 @@
 
 Notable changes to the Repair Café Hub. Newest first.
 
+## 1.20.0 (11 December 2026)
+
+This release is about the session day: the person on the welcome desk,
+clearer screens for repairers, and plainer words everywhere.
+
+### Added
+
+- **Welcome desk access.** At most cafes one volunteer greets visitors,
+  checks them in and decides who fixes what. That person no longer needs
+  to be an admin. In **Volunteers**, each person now has one of four
+  choices: **Repairer**, **Welcome desk**, **Repairer and welcome desk**
+  or **Admin**. Each person signs in with their own email address.
+- **The Desk page.** Everyone with welcome desk access, and every admin,
+  has **Welcome desk** in the menu. It shows:
+  - **Check in a visitor**, the main button.
+  - **Who's here today?**, a sign-in sheet of your repairers. Tick a
+    name when someone arrives. Each line says whether they are free or
+    what they are fixing.
+  - **Waiting for a repairer.** Press **Give to** on an item. People who
+    are free and fix that kind of thing are listed first.
+  - **Being repaired.** Press **Record outcome** when a repairer tells
+    you how it went, including the electrical safety test.
+  - **Coming back with a part** and **Finished today**.
+- **What the welcome desk cannot do.** Volunteers with welcome desk
+  access only work on today's running session. Those with **Welcome
+  desk** alone cannot start repairs or open past sessions, Settings,
+  Volunteers, Statistics, downloads or session photos. Turning their
+  access off works straight away.
+- **Easy to find.** The dashboard has a **Who's here today?** button,
+  and **Repairers free** links to the sign-in sheet. A repairer who is
+  not marked as here sees **Are you at this session? I am here** at the
+  top of the Repair queue.
+- **Give to on All repairs.** Waiting items can be given to a repairer
+  from **All repairs** again: choose a name, then press **Give**.
+- **A cat on the waiting-room screen.** Every minute or two a black cat
+  walks along the bottom of the screen. It may stop to watch the room,
+  rub against a panel or curl up for a nap. It only stops where there
+  is empty space. Turn it off with the **Cat** button on the screen.
+
+### Changed
+
+- **Repairs look like tickets.** The Repair queue, the repairer's job
+  page and the dashboard show each repair as a paper ticket. The stub
+  holds the number visitors are called by, the same number as on the
+  waiting-room screen.
+- **Repair queue.** The counts and the tabs are now one row: each count
+  is also a tab.
+- **Repairers free** shows each volunteer's photo or initials, a green
+  ring when free and a blue ring when busy, how long they have been
+  free, and the kinds of things they fix.
+- **Pre-registered items** show who is looking into each one, or **Not
+  taken**, and whether notes have been written.
+- **Safer session page.** **End session** is no longer a solid red
+  button. **Cancel** and **Delete** are in their own panel and hidden
+  while a session runs. The details are locked during a session until
+  you press **Change the details**. **New QR code** warns you that old
+  posters will stop working.
+- **The admin repair page.** **Where is it up to?** is a row of six
+  labelled buttons. **Save** stays at the bottom of the screen while you
+  have changes that are not saved.
+- **Settings** has its tabs in two rows, **Most used** and **Less
+  often**, and help text without technical words.
+- **Easier to read.** Text is larger and darker on every staff page,
+  dates are in words ("Today", "Fri 11 Dec 2026"), and each thing has
+  one name everywhere (visitor, repair number, session, waiting-room
+  screen).
+- **Faster home page.** French loads only when a page shows French, so
+  the home page downloads about 70 KB less.
+
+### Fixed
+
+- Status badges had lost their colours. They show them again.
+- On a phone, the **You are working on** card on the Repair queue could
+  run off the screen.
+
+### Updating
+
+The update adds one column to the database (welcome desk access). It runs
+by itself the first time the hub starts. Nobody gets welcome desk access
+until an admin gives it to them.
+
 ## 1.19.0 (11 December 2026)
 
 This release comes from testers' feedback.

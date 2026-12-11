@@ -20,7 +20,8 @@
   import { cafe } from '$lib/stores/cafe';
   import PatBadge from '$lib/components/PatBadge.svelte';
   import TicketCard from '$lib/components/TicketCard.svelte';
-  import { WAIT_TONE_CLASS, firstName, initials, minutesBetween, sessionTimes, statusLabel, waitTone, formatAgo, formatDuration } from '$lib/staff/queue';
+  import PersonAvatar from '$lib/components/PersonAvatar.svelte';
+  import { WAIT_TONE_CLASS, callNumber, firstName, minutesBetween, sessionTimes, statusLabel, waitTone, formatAgo, formatDuration } from '$lib/staff/queue';
   import { CalendarClock, Camera, CheckCircle2, ChevronRight, Clock, Coffee, House, RefreshCw, User, UserPlus, Users, Wrench, X } from 'lucide-svelte';
   import { currentLocale, dateLocale, t, tNow } from '$lib/i18n';
 
@@ -52,9 +53,12 @@
     role: string;
     /** Names of the categories they fix. */
     skills: string[];
+    /** The same, with each category's colour, for tags. */
+    skillTags?: Array<{ name: string; colour: string | null }>;
+    avatarUrl?: string | null;
     /** On the session's attending list, or has worked on a repair at it. */
     here: boolean;
-    busyWith: Array<{ id: string; jobNumber: string; itemDescription: string; since: string }>;
+    busyWith: Array<{ id: string; jobNumber: string; cardNumber?: number | null; itemDescription: string; since: string }>;
     finishedCount: number;
     lastFinishedAt: string | null;
   }
@@ -368,61 +372,96 @@
           </div>
         {/if}
         {#if freeNow.length}
-          <div>
-            <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><span class="status-dot status-dot-completed"></span> {$t('Free now')}</h3>
-            <ul class="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <section>
+            <h3 class="people-heading">{$t('Free now')} <span class="people-count bg-emerald-100 text-emerald-900">{freeNow.length}</span></h3>
+            <p class="text-sm text-slate-600">{$t('Ready for the next repair.')}</p>
+            <ul class="mt-3 grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {#each freeNow as r (r.id)}
-                <li class="card p-4 flex gap-3 bg-emerald-50/70 ring-emerald-200">
-                  <span class="name-badge bg-emerald-600 text-white" aria-hidden="true">{initials(r.displayName)}</span>
-                  <div class="min-w-0 flex-1">
-                    <p class="font-semibold text-slate-900 break-words">{r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
-                    <p class="text-sm text-emerald-800 flex items-center gap-1.5"><Coffee size={14} /> {freeFor(r)}</p>
-                    {#if r.finishedCount}<p class="text-sm text-slate-600">{$t('{n} finished today', { n: r.finishedCount })}</p>{/if}
-                    {#if r.skills.length}<p class="mt-1.5 text-xs text-slate-600">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
-                    {#if isAdmin || r.id === myId}
-                      <button class="mt-2 text-sm text-slate-600 hover:text-slate-900 underline underline-offset-2" disabled={hereBusy === r.id} on:click={() => setHere(r, false)}>{$t('Gone home')}</button>
-                    {/if}
+                <li class="person-card person-card-free">
+                  <div class="flex items-center gap-3.5">
+                    <PersonAvatar name={r.displayName} avatarUrl={r.avatarUrl} tone="free" />
+                    <div class="min-w-0">
+                      <p class="font-display text-lg font-semibold leading-tight text-slate-900 break-words">{r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
+                      <p class="mt-1 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-sm font-medium text-emerald-800"><Coffee size={14} /> {freeFor(r)}</p>
+                    </div>
                   </div>
+                  {#if r.skillTags?.length}
+                    <div class="person-section">
+                      <p class="text-xs font-semibold text-slate-600">{$t('Fixes')}</p>
+                      <ul class="mt-1.5 flex flex-wrap gap-1.5">
+                        {#each r.skillTags as s (s.name)}<li class="rounded-md px-2 py-0.5 text-xs font-semibold" style="background-color: {categoryTint(s.colour)}; color: {categoryInk(s.colour)}">{$t(s.name)}</li>{/each}
+                      </ul>
+                    </div>
+                  {/if}
+                  {#if r.finishedCount || isAdmin || r.id === myId}
+                    <div class="person-section person-foot flex items-center justify-between gap-3 text-sm">
+                      <span class="text-slate-600">{#if r.finishedCount}{$t('{n} finished today', { n: r.finishedCount })}{/if}</span>
+                      {#if isAdmin || r.id === myId}
+                        <button class="btn-ghost btn-xs text-slate-600" disabled={hereBusy === r.id} on:click={() => setHere(r, false)}>{$t('Gone home')}</button>
+                      {/if}
+                    </div>
+                  {/if}
                 </li>
               {/each}
             </ul>
-          </div>
+          </section>
         {/if}
         {#if busyNow.length}
-          <div>
-            <h3 class="text-sm font-semibold text-slate-700 flex items-center gap-1.5"><span class="status-dot status-dot-in_progress"></span> {$t('Busy')}</h3>
-            <ul class="mt-2 grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <section>
+            <h3 class="people-heading">{$t('Busy')} <span class="people-count bg-blue-100 text-blue-900">{busyNow.length}</span></h3>
+            <ul class="mt-3 grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {#each busyNow as r (r.id)}
-                <li class="card p-4 flex gap-3">
-                  <span class="name-badge bg-blue-100 text-blue-800" aria-hidden="true">{initials(r.displayName)}</span>
-                  <div class="min-w-0 flex-1">
-                    <p class="font-semibold text-slate-900 break-words">{r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
-                    <ul class="mt-1 space-y-1">
-                      {#each r.busyWith as b (b.id)}
-                        <li class="text-sm text-slate-700 flex items-center gap-2 min-w-0">
-                          <Wrench size={14} class="text-blue-700 shrink-0" />
-                          <a class="truncate hover:underline underline-offset-2" href={`/repairer/job/${b.id}`}>{b.itemDescription}</a>
-                          <span class="ml-auto shrink-0 text-slate-600 tabular-nums">{formatDuration(minutesBetween(b.since, now))}</span>
-                        </li>
-                      {/each}
-                    </ul>
-                    {#if r.skills.length}<p class="mt-1.5 text-xs text-slate-600">{r.skills.map((s) => $t(s)).join(', ')}</p>{/if}
+                <li class="person-card">
+                  <div class="flex items-center gap-3.5">
+                    <PersonAvatar name={r.displayName} avatarUrl={r.avatarUrl} tone="busy" />
+                    <div class="min-w-0">
+                      <p class="font-display text-lg font-semibold leading-tight text-slate-900 break-words">{r.displayName}{r.id === myId ? $t(' (you)') : ''}</p>
+                      <p class="mt-1 text-sm text-blue-800">{r.busyWith.length === 1 ? $t('Working on 1 repair') : $t('Working on {n} repairs', { n: r.busyWith.length })}</p>
+                    </div>
                   </div>
+                  <ul class="person-section space-y-2">
+                    {#each r.busyWith as b (b.id)}
+                      <li>
+                        <a href={`/repairer/job/${b.id}`} class="group flex items-center gap-2.5 min-w-0">
+                          <span class="ticket-chip">{callNumber(b.cardNumber, b.jobNumber)}</span>
+                          <span class="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 group-hover:underline underline-offset-2">{b.itemDescription}</span>
+                          <span class="shrink-0 text-sm text-slate-600 tabular-nums">{formatDuration(minutesBetween(b.since, now))}</span>
+                        </a>
+                      </li>
+                    {/each}
+                  </ul>
+                  {#if r.skillTags?.length}
+                    <div class="person-section">
+                      <p class="text-xs font-semibold text-slate-600">{$t('Fixes')}</p>
+                      <ul class="mt-1.5 flex flex-wrap gap-1.5">
+                        {#each r.skillTags as s (s.name)}<li class="rounded-md px-2 py-0.5 text-xs font-semibold" style="background-color: {categoryTint(s.colour)}; color: {categoryInk(s.colour)}">{$t(s.name)}</li>{/each}
+                      </ul>
+                    </div>
+                  {/if}
                 </li>
               {/each}
             </ul>
-          </div>
+          </section>
         {/if}
         {#if isAdmin && notHere.length}
-          <details class="card p-3" open={here.length === 0}>
-            <summary class="cursor-pointer text-sm font-semibold text-slate-700 flex items-center gap-1.5"><Users size={16} /> {$t('Not marked as here ({n})', { n: notHere.length })}</summary>
-            <p class="mt-1 text-xs text-slate-500">{$t('Mark the repairers who have arrived, so they show as free.')}</p>
-            <ul class="mt-2 divide-y divide-slate-100">
+          <details class="card overflow-hidden group" open={here.length === 0}>
+            <summary class="cursor-pointer list-none px-4 py-3 flex items-center gap-3 hover:bg-slate-50">
+              <span class="flex -space-x-2" aria-hidden="true">
+                {#each notHere.slice(0, 4) as r (r.id)}<PersonAvatar name={r.displayName} avatarUrl={r.avatarUrl} size="sm" />{/each}
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-slate-900">{$t('Not here yet ({n})', { n: notHere.length })}</span>
+                <span class="block text-sm text-slate-600">{$t('Mark the repairers who have arrived, so they show as free.')}</span>
+              </span>
+              <ChevronRight size={18} class="text-slate-500 shrink-0 transition-transform group-open:rotate-90" />
+            </summary>
+            <ul class="border-t border-slate-100 divide-y divide-slate-100">
               {#each notHere as r (r.id)}
-                <li class="py-2 flex items-center justify-between gap-3">
-                  <span class="min-w-0">
-                    <span class="block text-sm font-medium text-slate-900 truncate">{r.displayName}</span>
-                    {#if r.skills.length}<span class="block text-xs text-slate-500 truncate">{r.skills.map((s) => $t(s)).join(', ')}</span>{/if}
+                <li class="px-4 py-2.5 flex items-center gap-3">
+                  <PersonAvatar name={r.displayName} avatarUrl={r.avatarUrl} size="sm" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold text-slate-900 truncate">{r.displayName}</span>
+                    {#if r.skills.length}<span class="block text-xs text-slate-600 truncate">{r.skills.map((s) => $t(s)).join(', ')}</span>{/if}
                   </span>
                   <button class="btn-secondary btn-sm shrink-0" disabled={hereBusy === r.id} on:click={() => setHere(r, true)}>{$t('Here today')}</button>
                 </li>

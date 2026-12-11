@@ -3153,4 +3153,9 @@ export const fr: Record<string, string> = {
   'With you for {duration}': 'Avec vous depuis {duration}',
   'With {name} for {duration}': 'Avec {name} depuis {duration}',
   'Waited {duration}': 'Attente : {duration}',
+  'Ready for the next repair.': 'Prêts pour la prochaine réparation.',
+  Fixes: 'Répare',
+  'Working on 1 repair': 'Travaille sur 1 réparation',
+  'Working on {n} repairs': 'Travaille sur {n} réparations',
+  'Not here yet ({n})': 'Pas encore là ({n})',
 };

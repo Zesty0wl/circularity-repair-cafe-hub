@@ -229,20 +229,21 @@ export async function repairerRoutes(app: App): Promise<void> {
     // too, so the desk can add them when they arrive.
     const [people, attending, categories] = await Promise.all([
       db
-        .select({ id: users.id, displayName: users.displayName, role: users.role, skills: users.skills })
+        .select({ id: users.id, displayName: users.displayName, role: users.role, skills: users.skills, avatarUrl: users.avatarUrl })
         .from(users)
         .where(eq(users.isActive, true)),
       db.select({ userId: repairerEvents.userId }).from(repairerEvents).where(eq(repairerEvents.eventId, evt.id)),
-      db.select({ id: skillCategories.id, name: skillCategories.name }).from(skillCategories),
+      db.select({ id: skillCategories.id, name: skillCategories.name, colour: skillCategories.colour }).from(skillCategories),
     ]);
     const attendingIds = new Set(attending.map((a) => a.userId));
     const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+    const categoryColour = new Map(categories.map((c) => [c.id, c.colour]));
     const repairers = people
       .map((p) => {
         const theirs = jobs.filter((j) => j.repairerId === p.id);
         const busyWith = theirs
           .filter((j) => j.status === 'in_progress')
-          .map((j) => ({ id: j.id, jobNumber: j.jobNumber, itemDescription: j.itemDescription, since: j.acceptedAt ?? j.createdAt }));
+          .map((j) => ({ id: j.id, jobNumber: j.jobNumber, cardNumber: j.cardNumber, itemDescription: j.itemDescription, since: j.acceptedAt ?? j.createdAt }));
         const finished = theirs.filter((j) => (j.status === 'completed' || j.status === 'cannot_repair') && j.completedAt);
         const lastFinished = finished
           .map((j) => new Date(j.completedAt as unknown as string).getTime())
@@ -252,6 +253,11 @@ export async function repairerRoutes(app: App): Promise<void> {
           displayName: p.displayName,
           role: p.role,
           skills: (p.skills ?? []).map((id) => categoryName.get(id)).filter((n): n is string => Boolean(n)),
+          // The same skills with their category colours, for tags.
+          skillTags: (p.skills ?? [])
+            .filter((id) => categoryName.has(id))
+            .map((id) => ({ name: categoryName.get(id) as string, colour: categoryColour.get(id) ?? null })),
+          avatarUrl: p.avatarUrl ?? null,
           // Starting a repair adds someone to the attending list, so the list
           // is enough. Someone working on a repair is here whatever it says.
           here: attendingIds.has(p.id) || busyWith.length > 0,

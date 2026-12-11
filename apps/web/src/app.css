@@ -136,8 +136,7 @@
      sits between the stub and the details. This is a whole section of the
      ticket, not a coloured stripe along its edge. */
   .ticket {
-    @apply relative flex overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200;
-    box-shadow: 0 1px 0 rgb(15 23 42 / 0.04), 0 2px 6px -2px rgb(15 23 42 / 0.08);
+    @apply relative flex overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 shadow-card;
   }
   .ticket-link {
     @apply transition-shadow hover:ring-brand-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500;
@@ -169,9 +168,28 @@
     @apply inline-flex h-8 min-w-[3.25rem] shrink-0 items-center justify-center rounded-lg bg-paper px-1.5 ring-1 ring-slate-200 font-display text-base font-semibold text-pine;
     font-variant-numeric: lining-nums tabular-nums;
   }
-  /* A person's initials in a circle. */
-  .name-badge {
-    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold;
+  /* A volunteer on the Repairers free tab. */
+  .person-card {
+    @apply flex flex-col rounded-2xl bg-white p-4 ring-1 ring-slate-200 shadow-card;
+  }
+  /* A free volunteer: a green border as well as the green ring and words. */
+  .person-card-free {
+    @apply ring-emerald-300;
+  }
+  /* A part of a person card under a thin line. */
+  .person-section {
+    @apply mt-3 pt-3 border-t border-slate-100;
+  }
+  /* The last line of a person card sits at the bottom, so cards side by
+     side line up. */
+  .person-section.person-foot {
+    @apply mt-auto;
+  }
+  .people-heading {
+    @apply flex items-center gap-2 font-display text-xl font-semibold text-slate-900;
+  }
+  .people-count {
+    @apply inline-flex min-w-[1.75rem] items-center justify-center rounded-full px-2 py-0.5 font-sans text-sm font-bold;
   }
   /* The bottom of a ticket: how long, then the buttons on the line below.
      Always two lines, so tickets side by side keep the same shape. */

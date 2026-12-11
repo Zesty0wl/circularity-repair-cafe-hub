@@ -64,6 +64,11 @@ export default {
       fontSize: {
         xs: ['0.8125rem', { lineHeight: '1.125rem' }],
       },
+      // A soft two-part shadow for tickets and person cards. It lives in the
+      // theme so it adds to a ring (border) instead of replacing it.
+      boxShadow: {
+        card: '0 1px 0 rgb(15 23 42 / 0.04), 0 2px 6px -2px rgb(15 23 42 / 0.08)',
+      },
       fontFamily: {
         // Body/UI (`sans`) and display headings (`display`) read CSS variables
         // so a cafe can switch typeface; defaults (Circularity Mulish/Fraunces)

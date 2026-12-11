@@ -354,6 +354,7 @@ export async function preRegistrationStaffRoutes(app: App): Promise<void> {
           isElectrical: skillCategories.isElectrical,
         },
         repairerName: users.displayName,
+        repairerAvatarUrl: users.avatarUrl,
       })
       .from(preRegistrations)
       .innerJoin(events, eq(events.id, preRegistrations.eventId))
@@ -378,6 +379,7 @@ export async function preRegistrationStaffRoutes(app: App): Promise<void> {
         createdAt: r.pre.createdAt,
         repairerId: r.pre.repairerId,
         repairerName: r.repairerName,
+        repairerAvatarUrl: r.repairerAvatarUrl ?? null,
         claimedAt: r.pre.claimedAt,
         isMine: r.pre.repairerId === me.sub,
         hasNotes: Boolean(r.pre.researchNotes?.trim()),

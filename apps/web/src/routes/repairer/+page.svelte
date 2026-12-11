@@ -497,7 +497,7 @@
           {@const waited = minutesBetween(j.createdAt, now)}
           <li>
             <TicketCard cardNumber={j.cardNumber} jobNumber={j.jobNumber} note={tab === 'waiting' && i === 0 && !onlyMine ? $t('Next') : ''} class="h-full">
-              <div class="flex items-start justify-between gap-3">
+              <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <a href={`/repairer/job/${j.id}`} class="font-display text-lg font-semibold leading-snug text-slate-900 hover:underline underline-offset-2">{j.itemDescription}</a>
                 {#if j.category}<span class="shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold" style="background-color: {categoryTint(j.categoryColour)}; color: {categoryInk(j.categoryColour)}">{$t(j.category)}</span>{/if}
               </div>

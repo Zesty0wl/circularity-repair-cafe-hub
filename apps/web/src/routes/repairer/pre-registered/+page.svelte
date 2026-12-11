@@ -8,8 +8,10 @@
   import { goto } from '$app/navigation';
   import { api } from '$lib/api';
   import PatBadge from '$lib/components/PatBadge.svelte';
+  import TicketCard from '$lib/components/TicketCard.svelte';
+  import PersonAvatar from '$lib/components/PersonAvatar.svelte';
   import { firstName, sessionTimes } from '$lib/staff/queue';
-  import { CalendarClock, ChevronRight, NotebookPen, Plus } from 'lucide-svelte';
+  import { CalendarClock, ChevronRight, NotebookPen, Plus, User } from 'lucide-svelte';
   import { t, tNow, dateLocale } from '$lib/i18n';
 
   interface Item {
@@ -20,6 +22,7 @@
     customerFirstName: string | null;
     repairerId: string | null;
     repairerName: string | null;
+    repairerAvatarUrl?: string | null;
     isMine: boolean;
     hasNotes: boolean;
     categoryId: string | null;
@@ -92,6 +95,13 @@
   $: mineCount = items.filter((i) => i.isMine).length;
   $: freeCount = items.filter((i) => !i.repairerId).length;
 
+  /** The parts of a date for a small calendar tile: "Sun", "10", "Jan". */
+  function tileDate(iso: string): { weekday: string; day: string; month: string } {
+    const d = new Date(`${iso}T12:00:00Z`);
+    const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(dateLocale(), { ...o, timeZone: 'UTC' });
+    return { weekday: part({ weekday: 'short' }), day: part({ day: 'numeric' }), month: part({ month: 'short' }) };
+  }
+
   function longDate(iso: string): string {
     return new Date(`${iso}T12:00:00Z`).toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   }
@@ -147,41 +157,70 @@
     </div>
   {:else}
     {#each groups as group (group.event.id)}
-      <section class="mt-6">
-        <h2 class="text-lg font-semibold flex flex-wrap items-baseline gap-x-2">
-          {longDate(group.event.date)}
-          <span class="text-sm font-normal text-slate-500">{sessionTimes(group.event.startTime, group.event.endTime)} · {group.event.name}</span>
-          {#if group.event.status === 'active'}<span class="badge badge-active">{$t('Running now')}</span>{/if}
-        </h2>
-        <ul class="mt-3 grid lg:grid-cols-2 gap-3">
+      {@const tile = tileDate(group.event.date)}
+      <section class="mt-8 first:mt-6">
+        <div class="flex items-center gap-3">
+          <!-- The session's date as a small calendar page. -->
+          <span class="flex w-14 shrink-0 flex-col items-center rounded-xl bg-white py-1.5 ring-1 ring-slate-200 shadow-card" aria-hidden="true">
+            <span class="text-xs font-semibold text-clay">{tile.weekday}</span>
+            <span class="font-display text-2xl font-semibold leading-none text-slate-900">{tile.day}</span>
+            <span class="text-xs text-slate-600">{tile.month}</span>
+          </span>
+          <div class="min-w-0">
+            <h2 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-display text-xl font-semibold text-slate-900">
+              {longDate(group.event.date)}
+              {#if group.event.status === 'active'}<span class="badge badge-active font-sans">{$t('Running now')}</span>{/if}
+            </h2>
+            <p class="text-sm text-slate-600">{group.event.name}, {sessionTimes(group.event.startTime, group.event.endTime)}</p>
+          </div>
+        </div>
+        <ul class="mt-4 grid lg:grid-cols-2 gap-3">
           {#each group.items as item (item.id)}
-            <li class="card p-4">
-              <div class="flex items-start justify-between gap-2">
-                <a href={`/repairer/pre-registered/${item.id}`} class="font-semibold text-slate-900 hover:underline leading-snug">{item.itemDescription}</a>
-                <PatBadge needed={item.needsPat} />
-              </div>
-              <p class="mt-0.5 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1">
-                {#if item.category}<span class="rounded px-1.5 py-0.5 font-medium" style="background-color: {categoryTint(item.category.colour)}; color: {categoryInk(item.category.colour)}">{$t(item.category.name)}</span>{/if}
-                {#if item.itemBrand}<span>{item.itemBrand}</span>{/if}
-                {#if item.customerFirstName}<span>· {item.customerFirstName}</span>{/if}
-              </p>
-              <p class="mt-2 text-sm text-slate-700 line-clamp-2">{item.faultDescription}</p>
-              <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <p class="text-sm text-slate-500 flex items-center gap-1.5">
-                  {#if item.isMine}{$t('Taken by you')}{:else if item.repairerName}{$t('Taken by {name}', { name: firstName(item.repairerName) })}{:else}{$t('Not taken yet')}{/if}
-                  {#if item.hasNotes}<span class="inline-flex items-center gap-1 text-slate-600"><NotebookPen size={14} /> {$t('Notes')}</span>{/if}
-                </p>
-                <div class="flex gap-2">
-                  {#if item.isMine}
-                    <a href={`/repairer/pre-registered/${item.id}`} class="btn-primary btn-sm">{$t('Open')} <ChevronRight size={16} /></a>
-                  {:else if !item.repairerId}
-                    <a href={`/repairer/pre-registered/${item.id}`} class="btn-secondary btn-sm">{$t('View')}</a>
-                    <button class="btn-primary btn-sm" disabled={busyId === item.id} on:click={() => take(item)}>{busyId === item.id ? $t('Taking…') : $t('Take this item')}</button>
+            <li>
+              <TicketCard highlight={item.isMine} class="h-full">
+                <!-- No repair number yet, so the stub says who is looking
+                     into it: the question this page is for. -->
+                <svelte:fragment slot="stub">
+                  {#if item.repairerId}
+                    <PersonAvatar name={item.repairerName ?? '?'} avatarUrl={item.repairerAvatarUrl} tone="busy" />
+                    <span class="mt-2 px-1 text-xs font-semibold leading-tight text-slate-800 break-words">{item.isMine ? $t('You') : firstName(item.repairerName)}</span>
                   {:else}
-                    <a href={`/repairer/pre-registered/${item.id}`} class="btn-secondary btn-sm">{$t('View')}</a>
+                    <span class="flex h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-slate-300 text-slate-500" aria-hidden="true"><User size={20} /></span>
+                    <span class="mt-2 px-1 text-xs font-semibold leading-tight text-slate-600">{$t('Not taken')}</span>
                   {/if}
+                </svelte:fragment>
+                <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                  <a href={`/repairer/pre-registered/${item.id}`} class="font-display text-lg font-semibold leading-snug text-slate-900 hover:underline underline-offset-2">{item.itemDescription}</a>
+                  {#if item.category}<span class="shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold" style="background-color: {categoryTint(item.category.colour)}; color: {categoryInk(item.category.colour)}">{$t(item.category.name)}</span>{/if}
                 </div>
-              </div>
+                {#if item.faultDescription}<p class="mt-1 text-[0.9375rem] leading-snug text-slate-700 line-clamp-2">{item.faultDescription}</p>{/if}
+                <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-slate-600">
+                  {#if item.customerFirstName}<span class="inline-flex items-center gap-1.5"><User size={14} class="text-slate-500" /> {item.customerFirstName}</span>{/if}
+                  {#if item.itemBrand}<span>{item.itemBrand}</span>{/if}
+                  <PatBadge needed={item.needsPat} />
+                </div>
+                <div class="ticket-foot">
+                  {#if item.repairerId}
+                    {#if item.hasNotes}
+                      <p class="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800"><NotebookPen size={15} /> {$t('Notes written')}</p>
+                    {:else}
+                      <p class="inline-flex items-center gap-1.5 text-sm text-slate-600"><NotebookPen size={15} /> {$t('No notes yet')}</p>
+                    {/if}
+                  {:else}
+                    <p class="text-sm text-slate-600">{$t('Nobody is looking into this yet.')}</p>
+                  {/if}
+                  <div class="flex flex-wrap gap-2">
+                    {#if item.isMine}
+                      <a href={`/repairer/pre-registered/${item.id}`} class="btn-primary btn-sm">{item.hasNotes ? $t('Open your notes') : $t('Add your notes')} <ChevronRight size={16} /></a>
+                    {:else if !item.repairerId}
+                      <button class="btn-primary btn-sm" disabled={busyId === item.id} on:click={() => take(item)}>{busyId === item.id ? $t('Taking…') : $t('Take this item')}</button>
+                      <a href={`/repairer/pre-registered/${item.id}`} class="btn-secondary btn-sm">{$t('View')}</a>
+                    {:else}
+                      <a href={`/repairer/pre-registered/${item.id}`} class="btn-secondary btn-sm">{item.hasNotes ? $t('Read the notes') : $t('View')}</a>
+                    {/if}
+                  </div>
+                </div>
+              </TicketCard>
             </li>
           {/each}
         </ul>

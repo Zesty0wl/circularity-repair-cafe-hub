@@ -3158,4 +3158,10 @@ export const fr: Record<string, string> = {
   'Working on 1 repair': 'Travaille sur 1 réparation',
   'Working on {n} repairs': 'Travaille sur {n} réparations',
   'Not here yet ({n})': 'Pas encore là ({n})',
+  'Notes written': 'Notes rédigées',
+  'No notes yet': 'Pas encore de notes',
+  'Nobody is looking into this yet.': 'Personne ne s’en occupe encore.',
+  'Open your notes': 'Ouvrir vos notes',
+  'Add your notes': 'Ajouter vos notes',
+  'Read the notes': 'Lire les notes',
 };

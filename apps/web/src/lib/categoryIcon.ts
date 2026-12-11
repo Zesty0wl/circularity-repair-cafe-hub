@@ -115,16 +115,38 @@ export function categoryTint(hex: string | null | undefined, alpha = 0.14): stri
 }
 
 /**
- * The glyph colour to draw on top of `categoryTint`. Light category colours
- * (yellows, limes) have too little contrast against their own wash, so we
- * darken every colour by the same amount. That keeps each category's hue and
- * still clears the 3:1 contrast floor for meaningful graphics.
+ * The colour for text and icons drawn on top of `categoryTint`. Light
+ * category colours (yellows, limes, greens) have too little contrast against
+ * their own wash, so we darken the colour, keeping its hue. Every colour is
+ * darkened by at least `darken`, and then further until it reaches 4.6:1
+ * against the tint on a white card: enough for small text (4.5:1), with a
+ * little to spare.
  */
 export function categoryInk(hex: string | null | undefined, darken = 0.35): string {
   const rgb = parseHex(hex);
   if (!rgb) return 'rgb(51 65 85)';
-  const k = 1 - darken;
-  return `rgb(${Math.round(rgb[0] * k)} ${Math.round(rgb[1] * k)} ${Math.round(rgb[2] * k)})`;
+  // The tint as it looks on white.
+  const bg = rgb.map((c) => 255 - (255 - c) * 0.14) as [number, number, number];
+  let k = 1 - darken;
+  let ink = rgb.map((c) => Math.round(c * k)) as [number, number, number];
+  while (contrast(ink, bg) < 4.6 && k > 0.05) {
+    k -= 0.03;
+    ink = rgb.map((c) => Math.round(c * k)) as [number, number, number];
+  }
+  return `rgb(${ink[0]} ${ink[1]} ${ink[2]})`;
+}
+
+function luminance([r, g, b]: [number, number, number]): number {
+  const lin = (c: number) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrast(a: [number, number, number], b: [number, number, number]): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
 }
 
 function parseHex(hex: string | null | undefined): [number, number, number] | null {

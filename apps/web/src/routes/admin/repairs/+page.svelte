@@ -145,6 +145,32 @@
     void saveExport('/api/admin/repairs/export.ords.csv', 'repairs-ords.csv');
   }
 
+
+  // The desk gives waiting repairs to repairers from here as well as from the
+  // Repair queue. It takes two steps (choose a name, then press Give), so a
+  // stray tap or scroll cannot hand an item to someone by mistake, which the
+  // old one-step dropdown on every row could.
+  $: assignable = users
+    .filter((u) => u.isActive && (u.role === 'repairer' || u.role === 'admin' || u.role === 'super_admin'))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  let giveTo: Record<string, string> = {};
+  let givingId: string | null = null;
+  let giveError = '';
+  async function give(row: any) {
+    const userId = giveTo[row.id];
+    if (!userId) return;
+    givingId = row.id;
+    giveError = '';
+    try {
+      await api(`/api/repairer/jobs/${row.id}/assign`, { method: 'PATCH', json: { userId } });
+      giveTo = { ...giveTo, [row.id]: '' };
+      await load();
+    } catch (e: any) {
+      giveError = e?.message ?? tNow('Could not give that repair to them');
+    } finally {
+      givingId = null;
+    }
+  }
 </script>
 
 <svelte:head><title>{$t('All repairs')}</title></svelte:head>
@@ -270,10 +296,22 @@
             </td>
             <td class="px-3 py-2"><a href={`/admin/repairs/${r.id}`} class="font-medium text-slate-900 hover:text-brand-700 hover:underline">{r.itemDescription}</a></td>
             <td class="px-3 py-2">{r.customerName ?? '-'}</td>
-            <!-- Plain text. A dropdown on every row reassigned an item with one
-                 stray choice. Give an item to someone from the Repair queue or
-                 from the item's own page instead. -->
-            <td class="px-3 py-2">{#if r.repairerName}{r.repairerName}{:else}<span class="text-slate-600">{$t('Not taken yet')}</span>{/if}</td>
+            <td class="px-3 py-2">
+              {#if r.repairerName}{r.repairerName}{:else if r.status !== 'waiting'}<span class="text-slate-600">{$t('Not taken yet')}</span>{/if}
+              {#if r.status === 'waiting'}
+                <!-- Waiting items can be given to someone here, in two steps. -->
+                <div class="flex items-center gap-2 {r.repairerName ? 'mt-1' : ''}">
+                  <label class="sr-only" for={`give-${r.id}`}>{$t('Give to')}</label>
+                  <select id={`give-${r.id}`} class="input !py-1 !text-sm w-auto max-w-[11rem]" bind:value={giveTo[r.id]}>
+                    <option value="">{r.repairerName ? $t('Give to someone else…') : $t('Give to…')}</option>
+                    {#each assignable as u (u.id)}<option value={u.id}>{u.displayName}</option>{/each}
+                  </select>
+                  {#if giveTo[r.id]}
+                    <button class="btn-secondary btn-sm" disabled={givingId === r.id} on:click={() => give(r)}>{$t('Give')}</button>
+                  {/if}
+                </div>
+              {/if}
+            </td>
             <td class="px-3 py-2"><span class="badge badge-{r.status}">{statusLabel(r.status)}</span></td>
           </tr>
         {:else}

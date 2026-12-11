@@ -2,6 +2,15 @@
 
 Notable changes to the Repair Café Hub. Newest first.
 
+## Unreleased
+
+### Changed
+
+- **Clearer repair guide cards.** Every guide on the Repair guides page now
+  uses the same card: a sharper picture, the thing it is for, the title in
+  your heading font, a short summary, and how hard it is as a word with a
+  row of five dots. The recently updated guides had no spacing before.
+
 ## 1.20.0 (11 December 2026)
 
 This release is about the session day: the person on the welcome desk,

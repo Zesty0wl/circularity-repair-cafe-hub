@@ -5,13 +5,9 @@
   import SiteHeader from '$lib/components/SiteHeader.svelte';
   import SiteFooter from '$lib/components/SiteFooter.svelte';
   import PageHeader from '$lib/components/PageHeader.svelte';
-  import { BookOpen, Search, Clock, Gauge, ExternalLink, Loader2 } from 'lucide-svelte';
-  import {
-    POPULAR_TOPICS,
-    difficultyTone,
-    type GuideSearchResult,
-    type GuideSummary,
-  } from '$lib/guides';
+  import GuideCard from '$lib/components/GuideCard.svelte';
+  import { BookOpen, Search, ExternalLink, Loader2 } from 'lucide-svelte';
+  import { POPULAR_TOPICS, type GuideSearchResult, type GuideSummary } from '$lib/guides';
   import { t } from '$lib/i18n';
   import type { PageData } from './$types';
 
@@ -190,19 +186,7 @@
 
     <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {#each recent as guide (guide.id)}
-        <a class="guide-card" href="/guides/{guide.id}">
-          <div class="guide-image">
-            {#if guide.thumbnail}
-              <img src={guide.thumbnail} alt="" loading="lazy" />
-            {/if}
-          </div>
-          <div class="guide-body">
-            <h3 class="guide-title">{guide.title}</h3>
-            {#if guide.difficulty}
-              <p class="guide-meta">{$t(guide.difficulty)}{guide.timeRequired ? ` · ${guide.timeRequired}` : ''}</p>
-            {/if}
-          </div>
-        </a>
+        <GuideCard {guide} />
       {/each}
     </div>
 
@@ -215,38 +199,7 @@
 
     <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {#each guides as guide (guide.id)}
-        <a class="guide-card" href="/guides/{guide.id}">
-          <div class="guide-image">
-            {#if guide.thumbnail}
-              <img src={guide.thumbnail} alt="" loading="lazy" />
-            {:else}
-              <span class="guide-image-empty"><BookOpen size={26} /></span>
-            {/if}
-          </div>
-          <div class="p-4">
-            {#if guide.category}
-              <p class="text-xs font-semibold uppercase tracking-wider text-clay truncate">
-                {guide.category}
-              </p>
-            {/if}
-            <p class="mt-1 font-semibold text-pine leading-snug">{guide.title}</p>
-            {#if guide.summary}
-              <p class="mt-2 text-sm text-slate-600 line-clamp-2">{guide.summary}</p>
-            {/if}
-            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
-              {#if guide.difficulty}
-                <span class="chip ring-1 {difficultyTone(guide.difficulty)}">
-                  <Gauge size={12} /> {$t(guide.difficulty)}
-                </span>
-              {/if}
-              {#if guide.timeRequired}
-                <span class="chip ring-1 bg-slate-100 text-slate-700 ring-slate-200">
-                  <Clock size={12} /> {guide.timeRequired}
-                </span>
-              {/if}
-            </div>
-          </div>
-        </a>
+        <GuideCard {guide} />
       {/each}
     </div>
 
@@ -331,53 +284,5 @@
     background: rgb(var(--brand-50));
     border-color: rgb(var(--brand-400));
     outline: none;
-  }
-
-  .guide-card {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border-radius: 1rem;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-    outline: 1px solid rgb(226 232 240);
-    transition: outline-color 0.12s ease;
-  }
-  .guide-card:hover,
-  .guide-card:focus-visible {
-    outline: 2px solid rgb(var(--brand-400));
-  }
-
-  .guide-image {
-    aspect-ratio: 4 / 3;
-    background: rgb(241 245 249);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .guide-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .guide-image-empty {
-    color: rgb(148 163 184);
-  }
-
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 9999px;
-    font-weight: 600;
-  }
-
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 </style>

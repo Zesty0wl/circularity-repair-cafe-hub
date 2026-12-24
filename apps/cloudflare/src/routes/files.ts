@@ -46,7 +46,7 @@ export async function fileRoutes(app: App): Promise<void> {
 
   app.get('/sitemap.xml', async (request, reply) => {
     const data = await getSeoData();
-    void reply.type('application/xml').send(renderSitemap(data, resolveOrigin(request, data.cafe)));
+    void reply.type('application/xml').send(await renderSitemap(data, resolveOrigin(request, data.cafe)));
   });
 }
 

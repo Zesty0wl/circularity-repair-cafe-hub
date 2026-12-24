@@ -14,6 +14,7 @@ import { adminTelemetryRoutes } from './telemetry.js';
 import { adminUpdatesRoutes } from './updates.js';
 import { adminLinuxRoutes } from './linux.js';
 import { adminListingRoutes } from './listing.js';
+import { adminIfixitRoutes } from './ifixit.js';
 import { adminHistoryRoutes } from './history.js';
 
 export async function adminRoutes(app: App): Promise<void> {
@@ -33,5 +34,6 @@ export async function adminRoutes(app: App): Promise<void> {
   await app.register(adminUpdatesRoutes);
   await app.register(adminLinuxRoutes);
   await app.register(adminListingRoutes);
+  await app.register(adminIfixitRoutes);
   await app.register(adminHistoryRoutes);
 }

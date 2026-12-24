@@ -24,11 +24,17 @@ export interface GuideStep {
   images: string[];
 }
 
+export interface GuideItem {
+  name: string;
+  url: string | null;
+}
+
 export interface GuideDetail extends GuideSummary {
+  author: { name: string; url: string } | null;
   introduction: string | null;
   conclusion: string | null;
-  tools: string[];
-  parts: string[];
+  tools: GuideItem[];
+  parts: GuideItem[];
   steps: GuideStep[];
 }
 

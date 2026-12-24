@@ -63,8 +63,11 @@
           <p class="flex items-center gap-2 font-semibold text-pine">
             <Wrench size={16} /> {$t('Tools')}
           </p>
+          <!-- iFixit asks for these links to stay with the guide. -->
           <ul class="mt-3 space-y-1 text-sm text-slate-700">
-            {#each guide.tools as tool}<li>{tool}</li>{/each}
+            {#each guide.tools as tool}
+              <li>{#if tool.url}<a class="underline underline-offset-2 hover:text-pine" href={tool.url} target="_blank" rel="noopener">{tool.name}</a>{:else}{tool.name}{/if}</li>
+            {/each}
           </ul>
         </div>
       {/if}
@@ -73,8 +76,11 @@
           <p class="flex items-center gap-2 font-semibold text-pine">
             <Package size={16} /> {$t('Parts')}
           </p>
+          <!-- iFixit asks for these links to stay with the guide. -->
           <ul class="mt-3 space-y-1 text-sm text-slate-700">
-            {#each guide.parts as part}<li>{part}</li>{/each}
+            {#each guide.parts as part}
+              <li>{#if part.url}<a class="underline underline-offset-2 hover:text-pine" href={part.url} target="_blank" rel="noopener">{part.name}</a>{:else}{part.name}{/if}</li>
+            {/each}
           </ul>
         </div>
       {/if}
@@ -139,7 +145,13 @@
       {$t('Open on iFixit')} <ExternalLink size={16} />
     </a>
     <p class="mt-4 text-sm text-slate-500">
-      {$t('Written by the iFixit community and shared under a')}
+      {#if guide.author}
+        {$t('Written by')}
+        <a class="underline underline-offset-2 hover:text-slate-700" href={guide.author.url} target="_blank" rel="noopener">{guide.author.name}</a>
+        {$t('and the iFixit community, and shared under a')}
+      {:else}
+        {$t('Written by the iFixit community and shared under a')}
+      {/if}
       <a
         class="underline underline-offset-2 hover:text-slate-700"
         href="https://creativecommons.org/licenses/by-nc-sa/3.0/"

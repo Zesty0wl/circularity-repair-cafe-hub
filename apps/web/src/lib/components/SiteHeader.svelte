@@ -17,6 +17,7 @@
   // it. Admins can rename it, so a cafe that calls it something else in its
   // own town is not stuck with our wording.
   $: linuxEnabled = $cafe?.linuxEnabled === true;
+  $: guidesEnabled = $cafe?.guidesEnabled === true;
   $: linuxLabel = $t($cafe?.linuxPage?.navLabel?.trim() || 'Linux Repair Cafe');
 
   afterNavigate(() => {
@@ -54,7 +55,9 @@
         <a href="/" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('Home')}</a>
         <a href="/events" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('Events')}</a>
         <a href="/skills" class="px-3 py-2 rounded-lg hover:bg-slate-100 whitespace-nowrap">{$t('What we repair')}</a>
-        <a href="/guides" class="px-3 py-2 rounded-lg hover:bg-slate-100 whitespace-nowrap">{$t('Repair guides')}</a>
+        {#if guidesEnabled}
+          <a href="/guides" class="px-3 py-2 rounded-lg hover:bg-slate-100 whitespace-nowrap">{$t('Repair guides')}</a>
+        {/if}
         <a href="/world" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('Worldwide')}</a>
         <a href="/about" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('About')}</a>
         <a href="/contact" class="px-3 py-2 rounded-lg hover:bg-slate-100">{$t('Contact')}</a>
@@ -120,7 +123,9 @@
           <a href="/" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Home')}</a>
           <a href="/events" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Events')}</a>
           <a href="/skills" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('What we repair')}</a>
-          <a href="/guides" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Repair guides')}</a>
+          {#if guidesEnabled}
+            <a href="/guides" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Repair guides')}</a>
+          {/if}
           <a href="/world" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Worldwide')}</a>
           <a href="/about" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('About')}</a>
           <a href="/contact" class="px-3 py-3 rounded-lg hover:bg-slate-100 text-slate-800">{$t('Contact')}</a>

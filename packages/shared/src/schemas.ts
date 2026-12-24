@@ -103,6 +103,14 @@ export const setupCompleteSchema = z.object({
       notListed: z.boolean().optional(),
     })
     .optional(),
+  // The cafe's iFixit key, for repair guides. An empty key means "no thanks".
+  // Left out by older clients, so the admin is asked on the dashboard.
+  guides: z
+    .object({
+      key: z.string().max(500).nullable(),
+      expiresOn: z.string().max(10).optional().nullable(),
+    })
+    .optional(),
 });
 
 export type SetupCompletePayload = z.infer<typeof setupCompleteSchema>;

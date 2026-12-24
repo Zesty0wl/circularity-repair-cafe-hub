@@ -152,6 +152,40 @@ Photo grid that appears on the home page. Each photo:
 Multiple files at once supported. There's no save button on this tab —
 all changes are immediate.
 
+## Tab: Repair guides
+
+Adds a **Repair guides** page to your website, with thousands of free
+step-by-step guides from [iFixit](https://www.ifixit.com). It is off until you
+turn it on and add a key.
+
+**Why a key?** From 1 January 2027, iFixit asks every website that shows its
+guides to use a key. It is free for repair cafes. Each cafe needs its own.
+
+**How to set it up:**
+
+1. Open <https://www.ifixit.com/User/api_keys> and sign in, or make a free
+   account. Use an account that belongs to your cafe if you can.
+2. Create a new key and give it a name, such as "Repair Cafe Hub". Choose a
+   key that can only read.
+3. In the hub, go to **Settings**, **Repair guides**. Tick **Show repair
+   guides from iFixit**, paste the key and press **Save**. The hub checks the
+   key with iFixit before it saves it.
+
+| Setting | What it does |
+| --- | --- |
+| **Show repair guides from iFixit** | Shows or hides the page and its links in the menu and footer. While it is off, an old link to a guide takes the visitor to that guide on iFixit. |
+| **iFixit key** | Your key. The hub never shows it again after you save it. It is not in your backups, so add it again if you move to a new hub. |
+| **The day the key runs out** | Optional. A key lasts up to a year. Your dashboard reminds you two weeks before this day. |
+| **Remove the key** | Deletes the key from the hub and switches guides off. |
+
+**If the key stops working,** your dashboard says so. Until you add a new key,
+a link to a guide takes the visitor to iFixit.
+
+**How many guides?** A free key allows 1,000 guides and 10,000 searches a
+month. The hub remembers each guide for most of a day, so ten people who read
+the same guide usually count once. If you reach the limit, guides come back by
+themselves when iFixit allows it.
+
 ## Tab: Local cafes
 
 Pick up to ten nearby Repair Cafes you know and want to support. They show on

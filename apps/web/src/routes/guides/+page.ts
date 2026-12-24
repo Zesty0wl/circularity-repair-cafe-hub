@@ -1,3 +1,4 @@
+import { redirect } from '@sveltejs/kit';
 import { buildSeo } from '@circularity/shared';
 import type { PageLoad } from './$types';
 
@@ -7,12 +8,14 @@ import type { PageLoad } from './$types';
  * moment it opens rather than an empty box, and so a crawler sees it too.
  */
 export const load: PageLoad = async ({ fetch, url, parent }) => {
-  const recentP = fetch('/api/public/guides/recent')
+  const { cafe, locale } = await parent();
+  // Off until an admin adds the cafe's iFixit key. Not a permanent redirect,
+  // because they may well add one tomorrow.
+  if (!cafe?.guidesEnabled) redirect(307, '/');
+
+  const recent = await fetch('/api/public/guides/recent')
     .then((r) => (r.ok ? r.json() : { guides: [] }))
     .catch(() => ({ guides: [] }));
-
-  const { cafe, locale } = await parent();
-  const recent = await recentP;
 
   const seo = buildSeo({
     route: 'guides',

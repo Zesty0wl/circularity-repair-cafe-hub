@@ -100,7 +100,8 @@ volunteers and CO2 saved, with every session listed.
   [The Restart Project's reference data](https://zenodo.org/records/5900046),
   not guesswork.
 - **Repair guides** from [iFixit](https://www.ifixit.com/api-docs), searchable
-  from your own site.
+  from your own site. Off until you add a free iFixit key: see
+  [the settings reference](./docs/07-settings-reference.md#tab-repair-guides).
 - **Maps** of every Repair Café in the world, and of the cafes near you, from
   [repaircafe.org](https://www.repaircafe.org/en/api/). The maps use free
   [OpenFreeMap](https://openfreemap.org/) tiles, so there is no map key to set up.

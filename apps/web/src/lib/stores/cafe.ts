@@ -62,6 +62,8 @@ export interface CafeInfo {
   linuxPage?: LinuxPageContent | null;
   /** Visitors can tell us about an item before a session. Off unless an admin turns it on. */
   preRegistrationEnabled?: boolean;
+  /** Repair guides from iFixit. Off unless an admin turns it on and adds a key. */
+  guidesEnabled?: boolean;
   /** Repairers record a PAT test for electrical items. Off unless an admin turns it on. */
   patTestingEnabled?: boolean;
   /** Ask for the item's weight at check-in. Off unless an admin turns it on. */

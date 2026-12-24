@@ -26,7 +26,8 @@ The wizard collects:
 | 4    | Your cafe's **page on repaircafe.org**, if it has one (see below) |
 | 5    | The **public URL** people will use to reach the site |
 | 6    | Your **brand colour and fonts** (optional) |
-| 7    | Whether to **share your numbers** with the project (optional) |
+| 7    | Whether to show **repair guides** from iFixit (optional). It needs a free key, and the step says how to get one. You can do it later in Settings. |
+| 8    | Whether to **share your numbers** with the project (optional) |
 
 At step 4 the wizard suggests listings from repaircafe.org that match your
 cafe's name, town and postcode. Choose yours, search for it, or tick **We're

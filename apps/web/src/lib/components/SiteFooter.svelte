@@ -38,7 +38,9 @@
         <ul class="mt-4 space-y-2 text-white/80">
           <li><a class="hover:text-white" href="/events">{$t('Events')}</a></li>
           <li><a class="hover:text-white" href="/skills">{$t('What we repair')}</a></li>
-          <li><a class="hover:text-white" href="/guides">{$t('Repair guides')}</a></li>
+          {#if $cafe?.guidesEnabled}
+            <li><a class="hover:text-white" href="/guides">{$t('Repair guides')}</a></li>
+          {/if}
           <li><a class="hover:text-white" href="/world">{$t('Repair Cafés worldwide')}</a></li>
           <li><a class="hover:text-white" href="/about">{$t('About & how we measure')}</a></li>
           <li><a class="hover:text-white" href="/contact">{$t('Contact')}</a></li>

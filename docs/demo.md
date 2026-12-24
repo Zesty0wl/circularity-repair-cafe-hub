@@ -72,6 +72,10 @@ account with a test site, but should not share one with a real cafe.
    - under **Secrets**, add `DEMO_RESET_KEY` with the same key
    - under **Variables**, add `DEMO_URL` with the demo's address, such as
      `https://repaircafe.hyperspanner.net`
+   - optional: to show repair guides, add the secret `DEMO_IFIXIT_KEY`, a free
+     read-only key from <https://www.ifixit.com/User/api_keys>. Visitors to
+     the demo cannot change or remove it. Keys last a year at most. When it
+     runs out, make a new one and change the secret
    - optional: to count the demo's visitors with Quick Web Analytics, also
      add the variables `DEMO_QWA_SITE` (the site name in QWA, such as
      `repaircafe.hyperspanner.net`) and `DEMO_QWA_SRC` (the script address,

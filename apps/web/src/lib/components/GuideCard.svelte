@@ -33,7 +33,9 @@
       : null;
 </script>
 
-<a class="card-link" href="/guides/{guide.id}">
+<!-- Fetch the guide on a press, not when the pointer passes over. Each guide
+     fetched uses up part of the cafe's monthly allowance from iFixit. -->
+<a class="card-link" href="/guides/{guide.id}" data-sveltekit-preload-data="tap">
   <div class="picture">
     {#if picture}
       <img

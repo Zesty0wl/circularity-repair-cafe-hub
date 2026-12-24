@@ -7,12 +7,13 @@
   import ProgressBar from '$lib/components/ProgressBar.svelte';
   import TelemetryChoice from '$lib/components/TelemetryChoice.svelte';
   import ListingPicker, { type ListingAnswer } from '$lib/components/ListingPicker.svelte';
+  import IfixitKeyForm from '$lib/components/IfixitKeyForm.svelte';
   import BackupImport from '$lib/components/BackupImport.svelte';
   import { CheckCircle2 } from 'lucide-svelte';
   import { onMount } from 'svelte';
   import { t, tNow } from '$lib/i18n';
 
-  const TOTAL = 9;
+  const TOTAL = 10;
   let step = 1;
 
   let admin = { displayName: '', email: '', password: '', confirm: '' };
@@ -39,6 +40,11 @@
   // says plainly what is and is not sent, so it is a choice rather than a
   // default nobody saw.
   let telemetryLevel: 'none' | 'standard' | 'community' = 'standard';
+
+  // Repair guides from iFixit. Off to start with, because they need a key.
+  let wantGuides = false;
+  let guidesKey = '';
+  let guidesExpiry = '';
 
   // The cafe's own listing on repaircafe.org, if it has one. Suggestions come
   // from the name and venue typed in the steps before.
@@ -103,7 +109,7 @@
     }
   }
 
-  function next() {
+  async function next() {
     error = '';
     if (step === 2) {
       if (!admin.displayName.trim()) return (error = tNow('Please enter your name'));
@@ -135,6 +141,17 @@
     if (step === 6) {
       if (!publicUrl.trim()) return (error = tNow('Public URL is required'));
       try { new URL(publicUrl); } catch { return (error = tNow('Please enter a valid URL')); }
+    }
+    if (step === 8 && wantGuides) {
+      if (!guidesKey.trim()) return (error = tNow('Paste your iFixit key, or untick the box. You can add it later in Settings.'));
+      busy = true;
+      try {
+        await api('/api/setup/ifixit-key', { method: 'POST', json: { key: guidesKey.trim() }, autoRefresh: false });
+      } catch (err: any) {
+        return (error = err?.message || tNow('That did not save. Please try again.'));
+      } finally {
+        busy = false;
+      }
     }
     step++;
   }
@@ -191,6 +208,7 @@
         },
         publicUrl: publicUrl.trim(),
         telemetry: { level: telemetryLevel },
+        guides: wantGuides ? { key: guidesKey.trim(), expiresOn: guidesExpiry || null } : { key: null },
         // Left out when the directory could not be reached, so the dashboard
         // asks once the hub is running.
         repaircafeListing: listingAvailable ? { slug: listingSlug, notListed } : undefined,
@@ -400,13 +418,28 @@
           </div>
         </div>
       {:else if step === 8}
+        <h1 class="text-2xl font-semibold">{$t('Repair guides')}</h1>
+        <p class="mt-2 text-slate-600">
+          {$t('Add a Repair guides page to your website, with thousands of free step-by-step guides from iFixit. Visitors can search them before they come, and repairers can follow them at the table.')}
+        </p>
+        <label class="mt-6 flex items-start gap-3 text-sm cursor-pointer rounded-xl bg-slate-50 ring-1 ring-slate-200 p-3">
+          <input type="checkbox" class="h-5 w-5 rounded border-slate-300 text-brand-600 mt-0.5" bind:checked={wantGuides} />
+          <span>
+            <span class="font-medium text-slate-900">{$t('Show repair guides from iFixit')}</span>
+            <span class="block text-slate-600">{$t('This needs a free key from iFixit. You can also do it later in Settings.')}</span>
+          </span>
+        </label>
+        {#if wantGuides}
+          <div class="mt-6"><IfixitKeyForm bind:key={guidesKey} bind:expiresOn={guidesExpiry} /></div>
+        {/if}
+      {:else if step === 9}
         <h1 class="text-2xl font-semibold">{$t('One last thing')}</h1>
         <p class="mt-2 text-slate-600">{$t('Entirely up to you, and easy to change later.')}</p>
         <div class="mt-6">
           <TelemetryChoice bind:level={telemetryLevel} cafeName={cafe.name || $t('Your Repair Café')} />
         </div>
 
-      {:else if step === 9}
+      {:else if step === 10}
         <h1 class="text-2xl font-semibold">{$t('Ready')}</h1>
         <p class="mt-2 text-slate-600">{$t('Review your setup:')}</p>
         <dl class="mt-6 space-y-2 text-sm">
@@ -415,6 +448,7 @@
           <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{movesAround ? $t('First venue') : $t('Home venue')}</dt><dd class="font-medium">{venue.name}</dd></div>
           <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">repaircafe.org</dt><dd class="font-medium">{listingSlug ? $t('Linked') : notListed ? $t('Not listed yet') : $t('Not chosen')}</dd></div>
           <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{$t('Public URL')}</dt><dd class="font-medium break-all">{publicUrl}</dd></div>
+          <div class="flex justify-between border-b border-slate-100 pb-2"><dt class="text-slate-500">{$t('Repair guides')}</dt><dd class="font-medium">{wantGuides ? $t('On') : $t('Off')}</dd></div>
         </dl>
         <button class="btn-primary mt-8 w-full" disabled={busy} on:click={submit}>
           <CheckCircle2 size={18} /> {$t('Complete setup and open my hub')}
@@ -425,12 +459,12 @@
         <p class="mt-4 text-sm text-rose-600">{error}</p>
       {/if}
 
-      {#if step > 1 && step < 9}
+      {#if step > 1 && step < TOTAL}
         <div class="mt-8 flex justify-between">
           <button class="btn-ghost" type="button" on:click={prev}>{$t('Back')}</button>
-          <button class="btn-primary" type="button" on:click={next}>{$t('Next')}</button>
+          <button class="btn-primary" type="button" disabled={busy} on:click={next}>{busy ? $t('Checking…') : $t('Next')}</button>
         </div>
-      {:else if step === 9}
+      {:else if step === TOTAL}
         <div class="mt-3"><button class="btn-ghost" type="button" on:click={prev}>{$t('Back')}</button></div>
       {/if}
     </div>

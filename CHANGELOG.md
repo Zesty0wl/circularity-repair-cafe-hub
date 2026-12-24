@@ -2,6 +2,35 @@
 
 Notable changes to the Repair Café Hub. Newest first.
 
+## 1.21.0 (24 December 2026)
+
+**Please read this if your website shows Repair guides.** iFixit, who make the
+guides, need every website to use a key from 1 January 2027. The key is free
+for repair cafes. After this update, Repair guides are **off** until you add
+one. Your dashboard tells you about it and shows you how. If you do not update,
+Repair guides stop working on 1 January.
+
+### Added
+
+- **Settings, Repair guides.** Turn guides on, with short steps for getting
+  your free iFixit key. The hub checks the key before it saves it. The key is
+  never shown again, and it is not in your backups.
+- **A question in the setup wizard.** New hubs can turn on repair guides and
+  add a key while setting up, or leave it for later.
+- **A reminder when the key needs attention.** Your dashboard says so if the
+  key stops working, is about to run out, or has reached its monthly limit.
+- **Links to parts and tools.** Each part and tool in a guide now links to its
+  page, as iFixit asks. The guide also names the person who wrote it.
+
+### Changed
+
+- **Old links to a guide still work.** If your hub cannot show a guide, the
+  visitor goes to the same guide on iFixit. Before, a problem at iFixit looked
+  like a missing guide.
+- **Fewer requests to iFixit.** Guides are remembered for longer, are no longer
+  fetched when the pointer passes over a card, and search engines are asked
+  not to open each one.
+
 ## 1.20.1 (11 December 2026)
 
 ### Changed

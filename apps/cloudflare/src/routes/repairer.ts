@@ -1,4 +1,5 @@
 import type { App, HubReply, HubRequest } from '../lib/router.js';
+import { repairerStatsOn } from '../services/repairerStats.js';
 import { db } from '../db/index.js';
 import { cafes, events, preRegistrations, repairImages, repairJobs, repairerEvents, skillCategories, users, venues } from '../db/schema.js';
 import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
@@ -59,7 +60,7 @@ export async function repairerRoutes(app: App): Promise<void> {
       deskAccess: hasDeskAccess(user),
       skills: user.skills,
       joinDate: user.joinDate,
-      repairCountCache: user.repairCountCache,
+      repairCountCache: (await repairerStatsOn()) ? user.repairCountCache : null,
       showOnPublicPage: user.showOnPublicPage,
       showOnHomePage: user.showOnHomePage,
     };
@@ -972,8 +973,10 @@ export async function repairerRoutes(app: App): Promise<void> {
     };
   });
 
+  // Your own totals. Null when the cafe does not show figures for each repairer.
   app.get('/api/repairer/stats', async (request) => {
     const me = request.auth!;
+    if (!(await repairerStatsOn())) return null;
     const allJobs = await db
       .select({ status: repairJobs.status, category: skillCategories.name })
       .from(repairJobs)

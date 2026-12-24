@@ -1,3 +1,4 @@
+import { repairerStatsOn } from '../services/repairerStats.js';
 import { env } from '../env.js';
 import { APP_VERSION, EDITION } from '../version.js';
 import type { App, HubReply, HubRequest } from '../lib/router.js';
@@ -69,6 +70,8 @@ export async function publicRoutes(app: App): Promise<void> {
       askSatisfactionEnabled: cafe.askSatisfactionEnabled,
       // Numbered cards handed to visitors at check-in. Off unless turned on.
       cardNumbersEnabled: cafe.cardNumbersEnabled,
+      // Figures for each repairer. On unless an admin turns it off.
+      repairerStatsEnabled: cafe.repairerStatsEnabled,
       primaryColor: cafe.primaryColor,
       accentColor: cafe.accentColor,
       headingFont: cafe.headingFont,
@@ -591,7 +594,9 @@ export async function publicRoutes(app: App): Promise<void> {
       .map((sId) => byId.get(sId))
       .filter((s): s is { id: string; name: string; colour: string; icon: string } => Boolean(s));
     reply.header('Cache-Control', 'no-store');
-    return { ...row, skills };
+    // Null when the cafe does not show figures for each repairer.
+    const repairCount = (await repairerStatsOn()) ? row.repairCount : null;
+    return { ...row, repairCount, skills };
   });
 
   app.get('/api/public/venue', async () => {

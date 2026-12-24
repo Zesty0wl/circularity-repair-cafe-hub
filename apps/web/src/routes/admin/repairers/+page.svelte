@@ -3,10 +3,14 @@
   import { onMount } from 'svelte';
   import { api } from '$lib/api';
   import { t, tNow, dateLocale } from '$lib/i18n';
+  import { cafe } from '$lib/stores/cafe';
   import JoinDateSuggestions from '$lib/components/JoinDateSuggestions.svelte';
 
   let users: any[] = [];
   let joinDates: any[] = [];
+
+  // An admin can turn off the figures for each repairer in Settings.
+  $: showFigures = $cafe?.repairerStatsEnabled !== false;
 
   async function load() {
     [users, joinDates] = await Promise.all([api<any[]>('/api/admin/users'), api<any[]>('/api/admin/history/join-dates')]);
@@ -36,7 +40,7 @@
         <th class="px-3 py-2">{$t('Role')}</th>
         <th class="px-3 py-2">{$t('Skills')}</th>
         <th class="px-3 py-2">{$t('Joined')}</th>
-        <th class="px-3 py-2">{$t('Repairs')}</th>
+        {#if showFigures}<th class="px-3 py-2">{$t('Repairs')}</th>{/if}
         <th class="px-3 py-2">{$t('Active')}</th>
         <th class="px-3 py-2"></th>
       </tr>
@@ -49,7 +53,7 @@
           <td class="px-3 py-2">{$t(ACCESS_LABEL[accessOf(u)])}</td>
           <td class="px-3 py-2 text-xs text-slate-600">{(u.skills || []).length === 0 ? $t('None yet') : (u.skills || []).length === 1 ? $t('{count} skill', { count: 1 }) : $t('{count} skills', { count: (u.skills || []).length })}</td>
           <td class="px-3 py-2 whitespace-nowrap">{joined(u.joinDate)}</td>
-          <td class="px-3 py-2">{u.repairCountCache}</td>
+          {#if showFigures}<td class="px-3 py-2">{u.repairCountCache ?? '-'}</td>{/if}
           <!-- Plain text. A tap on the old badge switched someone off with no
                warning. Change it, or send a new sign-in link, on the
                person's own page. -->

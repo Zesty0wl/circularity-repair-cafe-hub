@@ -38,7 +38,8 @@
       advisedCount: number;
       co2SavedKg: number;
     } | null;
-    repairers: Array<{ id: string; displayName: string; count: number; completedCount: number; avgDurationMin: number }>;
+    /** The figures are null when the cafe does not show them for each repairer. */
+    repairers: Array<{ id: string; displayName: string; count: number | null; completedCount: number | null; avgDurationMin: number | null }>;
     categories: Array<{ id: string | null; name: string; icon: string | null; colour: string | null; count: number; completedCount: number }>;
     jobs: Array<{
       id: string;
@@ -189,11 +190,13 @@
           {#each detail.repairers as r}
             <li class="flex items-center justify-between py-2">
               <span class="font-medium text-slate-900">{r.displayName}</span>
+              {#if r.count !== null}
               <span class="flex items-center gap-3 text-slate-600">
                 <span><strong class="text-slate-900">{r.count}</strong> {$t('taken')}</span>
-                <span class="text-emerald-700">{$t('{n} fixed', { n: r.completedCount })}</span>
+                <span class="text-emerald-700">{$t('{n} fixed', { n: r.completedCount ?? 0 })}</span>
                 <span class="text-xs text-slate-500 whitespace-nowrap">{$t('avg {time}', { time: fmtDuration(r.avgDurationMin) })}</span>
               </span>
+              {/if}
             </li>
           {/each}
         </ul>

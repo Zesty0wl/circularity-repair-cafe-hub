@@ -5,6 +5,7 @@
   import { api } from '$lib/api';
   import { statusLabel } from '$lib/staff/queue';
   import { currentLocale, t, tNow } from '$lib/i18n';
+  import { cafe } from '$lib/stores/cafe';
   import { ChevronRight } from 'lucide-svelte';
 
   interface Row {
@@ -46,11 +47,14 @@
 
 <h1 class="text-2xl font-bold">{$t('My repairs')}</h1>
 
+<!-- An admin can turn off the figures for each repairer in Settings. -->
+{#if $cafe?.repairerStatsEnabled !== false}
 <dl class="mt-4 grid grid-cols-3 gap-2 md:gap-3 max-w-2xl">
   <div class="card px-4 py-3"><dt class="text-xs text-slate-500">{$t('Repairs')}</dt><dd class="text-2xl font-bold">{stats?.total ?? '…'}</dd></div>
   <div class="card px-4 py-3"><dt class="text-xs text-slate-500">{$t('Fixed')}</dt><dd class="text-2xl font-bold">{stats ? `${stats.successRate}%` : '…'}</dd></div>
   <div class="card px-4 py-3"><dt class="text-xs text-slate-500">{$t('You fix most')}</dt><dd class="text-base font-semibold leading-tight mt-1">{stats?.busiestCategory ? $t(stats.busiestCategory) : '…'}</dd></div>
 </dl>
+{/if}
 
 {#if error}
   <p class="mt-4 text-rose-700">{error}</p>

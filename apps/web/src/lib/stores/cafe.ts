@@ -74,6 +74,8 @@ export interface CafeInfo {
   askSatisfactionEnabled?: boolean;
   /** Visitors get a numbered card at check-in. Off unless an admin turns it on. */
   cardNumbersEnabled?: boolean;
+  /** Show figures for each repairer. On unless an admin turns it off. */
+  repairerStatsEnabled?: boolean;
   gallery: GalleryImage[];
   primaryColor: string | null;
   accentColor: string | null;

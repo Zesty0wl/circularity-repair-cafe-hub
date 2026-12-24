@@ -232,6 +232,7 @@ Three controls that change the customer check-in flow.
 | Ask for the item's weight         | Off by default. Adds an optional weight field to check-in. See below. |
 | Ask whether this is the visitor's first visit | Off by default. Adds an optional Yes or No question to check-in. See below. |
 | Ask visitors if they are satisfied | Off by default. Adds a question to a finished repair's page, for when the visitor collects their item. See below. |
+| Show how many repairs each person has done | On by default. Turn it off to hide the figures for each repairer. See below. |
 | Give each visitor a numbered card | Off by default. Lets volunteers hand out reusable numbered cards and call visitors by them. See below. |
 
 **Save preferences** commits this tab.
@@ -324,6 +325,24 @@ you turn on **Give each visitor a numbered card at check-in**:
 Admins can change a repair's card number on its page. The hub will not let two
 open repairs in the same session have the same number. The CSV export has a
 `cardNumber` column.
+
+### Figures for each repairer
+
+Some people enjoy seeing how many repairs they have done. For others it can
+feel like a competition. Untick **Show how many repairs each person has done**
+to hide these figures for everyone, admins included:
+
+- The totals at the top of a repairer's **My repairs** page. The list of their
+  repairs stays.
+- The number of repairs on a person's public team page.
+- The **Repairs** column on the **Volunteers** page.
+- The figures next to each name on a session's statistics page. The names stay,
+  in alphabetical order.
+- The **Who did them** box on the **Linux Repair Cafe** page.
+
+Figures for the whole cafe do not change. Each repair still shows who worked on
+it, and so do the CSV exports. Nothing is deleted, so the figures come back if
+you turn this on again.
 
 ### Pre-registration
 

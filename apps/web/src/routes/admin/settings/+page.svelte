@@ -10,6 +10,7 @@
   import type { ManagedPhoto } from '$lib/gallery';
   import { MAX_LOCAL_CAFES, formatDistance, repairCafeOrgUrl, type LocalCafe } from '$lib/localCafes';
   import TelemetryChoice from '$lib/components/TelemetryChoice.svelte';
+  import GuidesSettings from '$lib/components/GuidesSettings.svelte';
   import BackupImport from '$lib/components/BackupImport.svelte';
   import { downloadBackup as buildBackupInBrowser, saveBlob, type TransferProgress } from '$lib/backup/transfer';
   import { prepareImage } from '$lib/imagePrep';
@@ -23,7 +24,7 @@
 
   let cafe: any = null;
   let busy = false;
-  type Tab = 'profile' | 'home' | 'linux' | 'gallery' | 'local' | 'preferences' | 'seo' | 'gdpr' | 'telemetry' | 'backup' | 'about';
+  type Tab = 'profile' | 'home' | 'linux' | 'gallery' | 'guides' | 'local' | 'preferences' | 'seo' | 'gdpr' | 'telemetry' | 'backup' | 'about';
   let tab: Tab = 'profile';
 
   $: isSuperAdmin = $auth?.user.role === 'super_admin';
@@ -301,7 +302,7 @@
   }
   // Other pages can open a tab directly, for example the update banner's
   // "How to update" opens /admin/settings?tab=about#updating.
-  const TABS: Tab[] = ['profile', 'home', 'linux', 'gallery', 'local', 'preferences', 'seo', 'gdpr', 'telemetry', 'backup', 'about'];
+  const TABS: Tab[] = ['profile', 'home', 'linux', 'gallery', 'guides', 'local', 'preferences', 'seo', 'gdpr', 'telemetry', 'backup', 'about'];
   onMount(async () => {
     const asked = new URLSearchParams(window.location.search).get('tab') as Tab | null;
     if (asked && TABS.includes(asked)) tab = asked;
@@ -544,7 +545,7 @@
   <div class="flex gap-3 items-start">
     <span class="text-sm font-medium text-slate-600 w-28 shrink-0 pt-2">{$t('Less often')}</span>
     <div class="flex gap-2 flex-wrap">
-    {#each [['local','Local cafes'],['linux','Linux Repair Cafe'],['seo','Search engines and visitor counts'],['gdpr','Privacy'],['telemetry','Sharing our numbers'], ...(isSuperAdmin ? [['backup','Backup and restore']] : []),['about','About']] as [key, label]}
+    {#each [['local','Local cafes'],['guides','Repair guides'],['linux','Linux Repair Cafe'],['seo','Search engines and visitor counts'],['gdpr','Privacy'],['telemetry','Sharing our numbers'], ...(isSuperAdmin ? [['backup','Backup and restore']] : []),['about','About']] as [key, label]}
       <button class="btn-{tab === key ? 'primary' : 'secondary'} btn-sm" on:click={() => (tab = key as Tab)}>{$t(label)}</button>
     {/each}
     <a href="/admin/settings/users" class="btn-secondary btn-sm">{$t('Users…')}</a>
@@ -980,6 +981,10 @@
         />
       </div>
     </div>
+  {/if}
+
+  {#if tab === 'guides'}
+    <GuidesSettings />
   {/if}
 
   {#if tab === 'local'}

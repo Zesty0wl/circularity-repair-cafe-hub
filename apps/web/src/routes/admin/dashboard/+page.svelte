@@ -17,6 +17,7 @@
   import { t, tNow, dateLocale, locale } from '$lib/i18n';
   import { cafe, loadCafe } from '$lib/stores/cafe';
   import TelemetryChoice from '$lib/components/TelemetryChoice.svelte';
+  import GuidesPrompt from '$lib/components/GuidesPrompt.svelte';
   import ListingPicker, { type ListingAnswer } from '$lib/components/ListingPicker.svelte';
   import ScreenLinkDialog from '$lib/components/ScreenLinkDialog.svelte';
   import StartSessionDialog from '$lib/components/StartSessionDialog.svelte';
@@ -61,6 +62,9 @@
   let showScreenLink = false;
   let confirmEnd = false;
   let busy = false;
+
+  /** The repair guides card may have a question, so the others wait their turn. */
+  let askGuides = true;
 
   // ── Which repaircafe.org listing is ours ──────────────────────────
   // Asked once per version while no listing is linked, like the question
@@ -240,7 +244,11 @@
 
 <!-- Not while a session is running: the desk has better things to look at
      than a one-off setup question. It comes back after the session. -->
-{#if askListing && !data?.activeEvent}
+{#if data && !data.activeEvent}
+  <GuidesPrompt bind:asking={askGuides} />
+{/if}
+
+{#if askListing && !askGuides && !data?.activeEvent}
   <!-- Quiet by design, like the card below: part of the page, not a dialog. -->
   <section class="card p-5 mb-5 ring-brand-200 bg-brand-50/40 relative">
     <button class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-700" type="button" aria-label={$t('Not now')} on:click={() => answerListing('not_now')}>
@@ -270,7 +278,7 @@
   </section>
 {/if}
 
-{#if askTelemetry}
+{#if askTelemetry && (!askGuides || data?.activeEvent)}
   <!-- Quiet by design: a card in the flow of the page, not a dialog over it. -->
   <section class="card p-5 mb-5 ring-brand-200 bg-brand-50/40 relative">
     <button class="absolute top-3 right-3 p-1.5 rounded-lg text-slate-500 hover:bg-white hover:text-slate-700" type="button" aria-label={$t('Not now')} on:click={dismissTelemetry}>

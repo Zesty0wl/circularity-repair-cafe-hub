@@ -196,6 +196,10 @@ export const cafes = sqliteTable('cafes', {
   askSatisfactionEnabled: bool('ask_satisfaction_enabled').notNull().default(false),
   /** Give each visitor a numbered card for the session. */
   cardNumbersEnabled: bool('card_numbers_enabled').notNull().default(false),
+  /** Show repair guides from iFixit. Needs a key: see services/ifixitKey.ts. */
+  guidesEnabled: bool('guides_enabled').notNull().default(false),
+  /** The hub version at which we told the admins that guides need a key. */
+  guidesPromptedVersion: text('guides_prompted_version'),
   /** The cafe's country for the ORDS export, as a 3-letter code such as GBR. */
   ordsCountry: text('ords_country'),
   dataRetentionDays: integer('data_retention_days').notNull().default(365),

@@ -17,6 +17,7 @@ import { and, asc, eq, ne } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { cafes, events, skillCategories, users, venues } from '../db/schema.js';
 import { env } from '../env.js';
+import { guidesOn } from './ifixitKey.js';
 
 type CafeRow = typeof cafes.$inferSelect;
 type VenueRow = typeof venues.$inferSelect;
@@ -174,13 +175,16 @@ export function renderRobots(origin: string): string {
     'Disallow: /reset',
     'Disallow: /setup',
     'Disallow: /display',
+    // Single guides belong to iFixit, and each one opened uses up part of the
+    // cafe's monthly allowance. The /guides page itself stays open.
+    'Disallow: /guides/',
     '',
     `Sitemap: ${origin}/sitemap.xml`,
     '',
   ].join('\n');
 }
 
-export function renderSitemap(data: SeoData, origin: string): string {
+export async function renderSitemap(data: SeoData, origin: string): Promise<string> {
   const lastEvent = data.events.reduce<string | null>((acc, e) => (acc && acc > e.date ? acc : e.date), null);
   const now = new Date().toISOString().slice(0, 10);
 
@@ -188,11 +192,14 @@ export function renderSitemap(data: SeoData, origin: string): string {
     { loc: `${origin}/`, lastmod: now, changefreq: 'weekly', priority: '1.0' },
     { loc: `${origin}/events`, lastmod: lastEvent ?? now, changefreq: 'daily', priority: '0.9' },
     { loc: `${origin}/skills`, changefreq: 'monthly', priority: '0.7' },
-    { loc: `${origin}/guides`, changefreq: 'weekly', priority: '0.6' },
     { loc: `${origin}/about`, changefreq: 'monthly', priority: '0.5' },
     { loc: `${origin}/world`, changefreq: 'monthly', priority: '0.5' },
     { loc: `${origin}/contact`, changefreq: 'yearly', priority: '0.4' },
   ];
+
+  if (await guidesOn(data.cafe?.guidesEnabled ?? false)) {
+    urls.push({ loc: `${origin}/guides`, changefreq: 'weekly', priority: '0.6' });
+  }
 
   // The Linux page only exists for cafes that offer it, so it is only listed
   // for them. Listing it otherwise would send crawlers to a redirect.

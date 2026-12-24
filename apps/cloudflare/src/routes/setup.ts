@@ -15,6 +15,8 @@ import {
   type NetworkCafe,
 } from '../services/repairCafeNetwork.js';
 import { validationFailed } from '../lib/validation.js';
+import { checkKey, KEY_REJECTED, KEY_UNCHECKED } from '../services/ifixit.js';
+import { cleanDay, cleanKey, saveKey } from '../services/ifixitKey.js';
 
 /**
  * A slug from the wizard, kept only if the directory knows it. When the
@@ -60,6 +62,26 @@ export async function setupRoutes(app: App): Promise<void> {
     };
   });
 
+  // Lets the wizard check an iFixit key before moving on. Like the listings
+  // above, it only answers until setup is finished.
+  app.post('/api/setup/ifixit-key', async (request, reply) => {
+    if (await wasEverSetUp()) {
+      reply.code(404).send({ error: 'Setup is already finished', code: 'setup/already_done' });
+      return;
+    }
+    const key = cleanKey((request.body as { key?: unknown } | null)?.key);
+    const answer = key ? await checkKey(key) : 'rejected';
+    if (answer === 'rejected') {
+      reply.code(400).send({ error: KEY_REJECTED, code: 'ifixit/key_rejected' });
+      return;
+    }
+    if (answer === 'unknown') {
+      reply.code(503).send({ error: KEY_UNCHECKED, code: 'ifixit/unavailable' });
+      return;
+    }
+    return { ok: true };
+  });
+
   app.post('/api/setup/complete', async (request, reply) => {
     // Read fresh, never from the cache. See wasEverSetUp() for why the cafe
     // row alone is not enough.
@@ -80,6 +102,11 @@ export async function setupRoutes(app: App): Promise<void> {
       return;
     }
     const data = parsed.data;
+
+    // The wizard checked the key a moment ago. If it does not check out now, set
+    // the hub up without guides, and let the dashboard ask again.
+    const guidesKey = cleanKey(data.guides?.key);
+    const guidesReady = guidesKey !== null && (await checkKey(guidesKey)) === 'ok';
 
     const passwordHash = await hashPassword(data.admin.password);
 
@@ -133,10 +160,17 @@ export async function setupRoutes(app: App): Promise<void> {
               listingPromptedVersion: APP_VERSION,
             }
           : {}),
+        // Guides stay off unless a working key came with the answer. "No" counts
+        // as an answer, so the dashboard does not ask again.
+        guidesEnabled: guidesReady,
+        guidesPromptedVersion: data.guides && (guidesReady || !data.guides.key) ? APP_VERSION : null,
         setupCompleted: true,
         updatedAt: new Date(),
       })
       .where(eq(cafes.id, cafe.id));
+    if (guidesReady) {
+      await saveKey({ key: guidesKey!, state: 'ok', expiresOn: cleanDay(data.guides?.expiresOn) });
+    }
     await markSetUp();
 
     const tokens = await app.issueTokens({

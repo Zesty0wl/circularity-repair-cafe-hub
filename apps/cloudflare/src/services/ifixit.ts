@@ -1,25 +1,37 @@
 /**
  * Repair guides from iFixit.
  *
- * iFixit publishes an open API with no key needed. We call it from our server
- * rather than from the browser for the same reasons as the Repair Café
- * directory: visitors' searches stay between them and us, popular searches are
- * answered from memory instead of going out again, and we can trim the reply
- * down to what the page actually draws.
+ * We call iFixit from our server rather than from the browser for the same
+ * reasons as the Repair Café directory: visitors' searches stay between them
+ * and us, popular searches are answered from memory instead of going out
+ * again, and we can trim the reply down to what the page actually draws. It
+ * also keeps the cafe's key off the web.
+ *
+ * Every request needs the cafe's own key (services/ifixitKey.ts). A free key
+ * allows 1,000 guides and 10,000 searches or lists a month, so we remember
+ * answers for as long as we can. iFixit allows 24 hours at most.
  *
  * Guide text and photographs belong to iFixit and its contributors, and are
- * published under Creative Commons BY-NC-SA. Every guide we show links back to
- * the original.
+ * published under Creative Commons BY-NC-SA. Every guide we show names its
+ * author and links back to the original. iFixit also requires that the links to
+ * its parts and tools stay with a guide.
  *
  * API reference: https://www.ifixit.com/api-docs
  */
 
 import { readCached, writeCached } from '../lib/cache.js';
+import { noteKeyState, savedKey } from './ifixitKey.js';
 
 const API_ROOT = 'https://www.ifixit.com/api/2.0';
 
 /** Searches change slowly, so an answer is good for a few hours. */
 const TTL_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * A guide is kept longer, because guides have the small allowance. Browsers
+ * keep it for up to 6 hours more, which makes the 24 hours iFixit allows.
+ */
+const GUIDE_TTL_MS = 18 * 60 * 60 * 1000;
 
 const FETCH_TIMEOUT_MS = 15_000;
 
@@ -53,11 +65,19 @@ export interface GuideStep {
   images: string[];
 }
 
+/** A part or a tool, with its page in iFixit's shop or elsewhere. */
+export interface GuideItem {
+  name: string;
+  url: string | null;
+}
+
 export interface GuideDetail extends GuideSummary {
+  /** Who wrote it, and their page on iFixit. */
+  author: { name: string; url: string } | null;
   introduction: string | null;
   conclusion: string | null;
-  tools: string[];
-  parts: string[];
+  tools: GuideItem[];
+  parts: GuideItem[];
   steps: GuideStep[];
 }
 
@@ -73,17 +93,51 @@ async function readCache<T>(key: string): Promise<T | null> {
   return readCached<T>(`ifixit:${key}`);
 }
 
-async function writeCache(key: string, value: unknown): Promise<void> {
-  await writeCached(`ifixit:${key}`, value, TTL_MS);
+async function writeCache(key: string, value: unknown, ttl = TTL_MS): Promise<void> {
+  await writeCached(`ifixit:${key}`, value, ttl);
+}
+
+class IfixitError extends Error {
+  constructor(readonly status: number) {
+    super(`iFixit responded ${status}`);
+  }
+}
+
+function request(path: string, key: string): Promise<Response> {
+  return fetch(`${API_ROOT}${path}`, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT, Authorization: `Bearer ${key}` },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
 }
 
 async function callApi<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_ROOT}${path}`, {
-    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`iFixit responded ${res.status}`);
+  const saved = await savedKey();
+  if (!saved) throw new Error('No iFixit key');
+  const res = await request(path, saved.key);
+  // Remember a refusal so the admin hears about it, and a recovery so the
+  // warning goes away by itself.
+  const state = res.status === 401 ? 'rejected' : res.status === 429 ? 'limited' : res.ok ? 'ok' : null;
+  if (state && state !== saved.state) await noteKeyState(saved.key, state);
+  if (!res.ok) throw new IfixitError(res.status);
   return (await res.json()) as T;
+}
+
+export const KEY_REJECTED = 'iFixit did not accept this key. Copy the whole key and try again.';
+export const KEY_UNCHECKED = 'We could not reach iFixit to check the key. Please try again in a few minutes.';
+
+/**
+ * Does iFixit accept this key? Asks who the key belongs to, because that needs
+ * a sign-in. Asking for a guide would not do: iFixit treats a wrong key as no
+ * key there, and may answer anyway.
+ */
+export async function checkKey(key: string): Promise<'ok' | 'rejected' | 'unknown'> {
+  try {
+    const res = await request('/user', key);
+    if (res.ok) return 'ok';
+    return res.status === 401 || res.status === 403 ? 'rejected' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
 }
 
 /** Strip iFixit's HTML back to plain text. Our pages render text, not markup. */
@@ -113,6 +167,17 @@ function pickImage(image: unknown, sizes: string[]): string | null {
   return null;
 }
 
+/** A link we can show. iFixit gives some as a path on its own site. */
+function webLink(value: unknown): string | null {
+  if (typeof value !== 'string' || !value) return null;
+  try {
+    const url = new URL(value, 'https://www.ifixit.com');
+    return url.protocol === 'https:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function toSummary(raw: Record<string, unknown>): GuideSummary | null {
   const id = Number(raw.guideid);
   const title = typeof raw.title === 'string' ? raw.title.trim() : '';
@@ -121,7 +186,7 @@ function toSummary(raw: Record<string, unknown>): GuideSummary | null {
   const url =
     typeof raw.url === 'string' && raw.url.startsWith('https://')
       ? raw.url
-      : `https://www.ifixit.com/Guide/View/${id}`;
+      : `https://www.ifixit.com/Guide/-/${id}`;
 
   return {
     id,
@@ -180,17 +245,20 @@ export async function searchGuides(
   return result;
 }
 
-/** One guide, with its steps. */
+/** One guide, with its steps. Null when iFixit has no such guide. */
 export async function getGuide(id: number): Promise<GuideDetail | null> {
-  const key = `guide:${id}`;
+  // "guide2" because the shape changed: an older answer may still be cached.
+  const key = `guide2:${id}`;
   const cached = await readCache<GuideDetail>(key);
   if (cached) return cached;
 
   let raw: Record<string, unknown>;
   try {
     raw = await callApi<Record<string, unknown>>(`/guides/${id}`);
-  } catch {
-    return null;
+  } catch (err) {
+    // Not there, or not public. Anything else is a fault, not a missing guide.
+    if (err instanceof IfixitError && [403, 404, 410].includes(err.status)) return null;
+    throw err;
   }
 
   const summary = toSummary(raw);
@@ -218,25 +286,32 @@ export async function getGuide(id: number): Promise<GuideDetail | null> {
     }
   }
 
-  const names = (list: unknown): string[] => {
+  const items = (list: unknown): GuideItem[] => {
     if (!Array.isArray(list)) return [];
-    const out: string[] = [];
-    for (const item of list) {
-      const text = toText((item as Record<string, unknown>)?.text);
-      if (text) out.push(text);
+    const out: GuideItem[] = [];
+    for (const item of list as Array<Record<string, unknown>>) {
+      const name = toText(item?.text);
+      if (name) out.push({ name, url: webLink(item.url) ?? webLink(item.wiki_url) });
     }
     return out;
   };
 
+  const writer = raw.author as { userid?: unknown; username?: unknown } | undefined;
+  const writerName = toText(writer?.username);
+
   const detail: GuideDetail = {
     ...summary,
+    author:
+      writerName && Number.isInteger(writer?.userid)
+        ? { name: writerName, url: `https://www.ifixit.com/User/${writer!.userid}` }
+        : null,
     introduction: toText(raw.introduction_rendered ?? raw.introduction_raw),
     conclusion: toText(raw.conclusion_rendered ?? raw.conclusion_raw),
-    tools: names(raw.tools),
-    parts: names(raw.parts),
+    tools: items(raw.tools),
+    parts: items(raw.parts),
     steps,
   };
-  await writeCache(key, detail);
+  await writeCache(key, detail, GUIDE_TTL_MS);
   return detail;
 }
 

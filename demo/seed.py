@@ -42,6 +42,8 @@ UA = {"User-Agent": "circularity-repair-cafe-hub-demo-seed/1.0"}
 # such as the sites the photographs come from. Read from the environment, so it
 # never appears in a command line or a log.
 DEMO_KEY = os.environ.get("DEMO_RESET_KEY", "").strip()
+# Optional. A free iFixit key, so the demo shows repair guides. Never printed.
+IFIXIT_KEY = os.environ.get("DEMO_IFIXIT_KEY", "").strip()
 HUB_HEADERS = dict(UA, **({"X-Demo-Key": DEMO_KEY} if DEMO_KEY else {}))
 
 # The cafe is invented. "Tinkerton" is not a real place and TK is not a real UK
@@ -423,6 +425,12 @@ def main() -> int:
             "qwaSrc": args.qwa_src,
         })
         ok(f"Counting visits to {args.qwa_site}")
+
+    if IFIXIT_KEY:
+        step("Turning on repair guides")
+        # A key that has run out must not stop the demo from being rebuilt.
+        done = api.call("PATCH", "/api/admin/ifixit", {"enabled": True, "key": IFIXIT_KEY}, expect=(200, 400, 503))
+        ok("Repair guides are on" if done else "iFixit did not accept the key, so repair guides stay off")
 
     step("Turning on PAT testing and pre-registration")
     # Both are off on a new hub. The demo shows them on, so visitors can see them.

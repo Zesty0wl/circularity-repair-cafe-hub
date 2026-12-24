@@ -1,6 +1,6 @@
 import { env } from '../env.js';
 import { APP_VERSION, EDITION } from '../version.js';
-import type { App } from '../lib/router.js';
+import type { App, HubReply, HubRequest } from '../lib/router.js';
 import { db, execute } from '../db/index.js';
 import {
   cafeGallery,
@@ -18,6 +18,7 @@ import { iconVersion } from '../services/pwaIcons.js';
 import { uploadUrl } from '../services/imageUpload.js';
 import { findCafeInJson, getNetworkJson, resolveSlugsInJson } from '../services/repairCafeNetwork.js';
 import { getGuide, recentGuides, searchGuides } from '../services/ifixit.js';
+import { guidesOn } from '../services/ifixitKey.js';
 import { co2Settings, listFactors } from '../services/co2.js';
 import { linuxStats, linuxStatsForEvent } from '../services/linux.js';
 import { activeAnalytics, enabledQwaEvents, googleReviewLink } from '@circularity/shared';
@@ -58,6 +59,8 @@ export async function publicRoutes(app: App): Promise<void> {
       // repairers are asked for a PAT test on electrical items. Both are off
       // unless an admin turns them on.
       preRegistrationEnabled: cafe.preRegistrationEnabled,
+      // Repair guides from iFixit: on, and with a key. Off by default.
+      guidesEnabled: await guidesOn(cafe.guidesEnabled),
       patTestingEnabled: cafe.patTestingEnabled,
       // The optional questions at check-in and at the exit. Each is off unless
       // an admin turns it on.
@@ -250,8 +253,16 @@ export async function publicRoutes(app: App): Promise<void> {
 
   // ── Repair guides from iFixit ───────────────────────────────────────────
   // Proxied and cached, so visitors' searches stay between them and us. See
-  // services/ifixit.ts.
-  app.get('/api/public/guides', async (request, reply) => {
+  // services/ifixit.ts. Off until an admin adds the cafe's iFixit key.
+  const guidesAreOn = {
+    preHandler: async (_request: HubRequest, reply: HubReply) => {
+      if (!(await guidesOn())) {
+        reply.code(404).send({ error: 'Repair guides are switched off', code: 'guides/off' });
+      }
+    },
+  };
+
+  app.get('/api/public/guides', guidesAreOn, async (request, reply) => {
     const query = request.query as { q?: string; offset?: string; limit?: string };
     const q = (query.q ?? '').trim().slice(0, 120);
     const offset = Math.max(0, Math.min(200, Number(query.offset) || 0));
@@ -274,7 +285,7 @@ export async function publicRoutes(app: App): Promise<void> {
 
   // Something to look at before anybody has typed anything. The page used to
   // open empty, which made it look broken rather than ready.
-  app.get('/api/public/guides/recent', async (_request, reply) => {
+  app.get('/api/public/guides/recent', guidesAreOn, async (_request, reply) => {
     try {
       const guides = await recentGuides(9);
       void reply.header('Cache-Control', 'public, max-age=3600');
@@ -285,14 +296,23 @@ export async function publicRoutes(app: App): Promise<void> {
     }
   });
 
-  app.get('/api/public/guides/:id', async (request, reply) => {
+  app.get('/api/public/guides/:id', guidesAreOn, async (request, reply) => {
     const { id } = request.params as { id: string };
     const guideId = Number(id);
     if (!Number.isInteger(guideId) || guideId <= 0) {
       reply.code(400).send({ error: 'Unknown guide', code: 'guides/bad_id' });
       return;
     }
-    const guide = await getGuide(guideId);
+    let guide;
+    try {
+      guide = await getGuide(guideId);
+    } catch {
+      reply.code(503).send({
+        error: 'Repair guides are not available right now',
+        code: 'guides/unavailable',
+      });
+      return;
+    }
     if (!guide) {
       reply.code(404).send({ error: 'Guide not found', code: 'guides/not_found' });
       return;

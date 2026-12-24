@@ -60,6 +60,13 @@ const BLOCKED: Array<{ method: string; pattern: RegExp; why: string }> = [
     pattern: /^\/api\/auth\/reset\/[^/]+$/,
     why: 'Password resets are switched off on the demo site.',
   },
+  // Everybody on the demo is an admin. Nobody should be able to remove the
+  // demo's iFixit key, or leave their own there for the next visitor.
+  {
+    method: 'PATCH',
+    pattern: /^\/api\/admin\/ifixit$/,
+    why: 'The iFixit key cannot be changed on the demo site.',
+  },
   // A demo cafe is not a real one, and must never be counted as one in the
   // figures we publish, nor appear on the worldwide map as somebody's café.
   {

@@ -289,7 +289,9 @@ Open your hub's address in a web browser. A setup wizard starts. Choose
    your `workers.dev` address. Keep it. The QR codes use it. If you add your
    own web address later, you change it then.
 5. **Your branding:** your colours and logo. You can change these later.
-6. **One last thing:** whether your hub may send a few counts (such as how
+6. **Repair guides:** whether to show guides from iFixit on your website. You
+   need a free key from iFixit. You can leave this for later.
+7. **One last thing:** whether your hub may send a few counts (such as how
    many repairs you did) to help the project. You can say no.
 
 The [getting started guide](./01-getting-started.md) explains each screen,

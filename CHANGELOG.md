@@ -2,7 +2,7 @@
 
 Notable changes to the Repair Café Hub. Newest first.
 
-## Unreleased
+## 1.22.0 (24 December 2026)
 
 ### Added
 

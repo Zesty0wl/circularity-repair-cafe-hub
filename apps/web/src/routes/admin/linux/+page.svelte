@@ -59,7 +59,8 @@
     byDistro: Array<{ key: string; count: number }>;
     byOutcome: Array<{ key: string; count: number }>;
     byDeviceType: Array<{ key: string; count: number }>;
-    byVolunteer: Array<{ id: string; displayName: string; count: number; installedCount: number }>;
+    /** Null when the cafe does not show figures for each repairer. */
+    byVolunteer: Array<{ id: string; displayName: string; count: number; installedCount: number }> | null;
     bySession: Array<{ id: string; name: string; date: string; count: number; installedCount: number }>;
   }
 
@@ -409,6 +410,7 @@
         {/if}
       </div>
 
+      {#if stats.byVolunteer}
       <div class="card p-4">
         <h2 class="text-lg font-semibold">{$t('Who did them')}</h2>
         {#if stats.byVolunteer.length === 0}
@@ -426,6 +428,7 @@
           </ul>
         {/if}
       </div>
+      {/if}
     </div>
   {/if}
 

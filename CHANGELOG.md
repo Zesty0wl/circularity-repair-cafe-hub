@@ -2,6 +2,17 @@
 
 Notable changes to the Repair Café Hub. Newest first.
 
+## 1.22.0 (24 December 2026)
+
+### Added
+
+- **You can hide the figures for each repairer.** Some repairers feel bad when
+  they compare their numbers with other people's. In Settings, **Check-in
+  and options**, untick **Show how many repairs each person has done**. Nobody
+  then sees totals, success rates or repair times for one person. Figures for
+  the whole cafe stay. This is on until you turn it off, so nothing changes when
+  you update.
+
 ## 1.21.0 (24 December 2026)
 
 **Please read this if your website shows Repair guides.** iFixit, who make the

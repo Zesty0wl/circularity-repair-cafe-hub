@@ -1581,6 +1581,11 @@ export const fr: Record<string, string> = {
     'Donner une carte numérotée à chaque visiteur à l’enregistrement',
   'Some cafes keep a set of numbered cards, from 1 to 50 or fewer. A volunteer hands one to each visitor and uses the number to call them. When this is on, the "Check in a visitor" page asks which card was handed out, and the waiting-room screen shows the card number instead of the job number. A number is free again once the item is collected, so the same cards can be used all session.':
     'Certains cafés ont un jeu de cartes numérotées, de 1 à 50 ou moins. Un bénévole en donne une à chaque visiteur et l’appelle par ce numéro. Quand cette option est activée, la page « Enregistrer un visiteur » demande quelle carte a été remise, et l’écran de la salle d’attente montre le numéro de carte au lieu du numéro de fiche. Un numéro redevient libre une fois l’objet récupéré : les mêmes cartes servent toute la séance.',
+  'Figures for each repairer': 'Chiffres par réparateur',
+  'Show how many repairs each person has done':
+    'Montrer combien de réparations chaque personne a faites',
+  'Some people enjoy these figures. For others they can feel like a competition. When this is off, nobody sees totals, success rates or repair times for one person, not even their own. This includes the public team pages. You still see the figures for the whole cafe, and who worked on each repair. Nothing is deleted, so you can turn this on again at any time.':
+    'Certaines personnes aiment ces chiffres. Pour d’autres, ils peuvent ressembler à une compétition. Quand cette option est désactivée, personne ne voit les totaux, le taux de réussite ou les temps de réparation d’une seule personne, pas même les siens. Cela concerne aussi les pages publiques de l’équipe. Vous voyez toujours les chiffres de tout le café, et qui a travaillé sur chaque réparation. Rien n’est supprimé : vous pouvez réactiver cette option à tout moment.',
   'Save preferences': 'Enregistrer les préférences',
   'Search engine listing': 'Référencement dans les moteurs de recherche',
   'How your home page appears in Google results and on social shares.':

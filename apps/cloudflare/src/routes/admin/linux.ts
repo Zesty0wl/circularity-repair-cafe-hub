@@ -10,6 +10,7 @@
 //  were if it is turned back on.
 // =============================================================================
 import type { App } from '../../lib/router.js';
+import { repairerStatsOn } from '../../services/repairerStats.js';
 import { db, execute } from '../../db/index.js';
 import { cafes, co2Factors, events, linuxInstalls, users, venues } from '../../db/schema.js';
 import { and, asc, desc, eq, sql } from 'drizzle-orm';
@@ -370,7 +371,8 @@ export async function adminLinuxRoutes(app: App): Promise<void> {
       ORDER BY count DESC, key
     `);
 
-    const byVolunteer = await execute(sql`
+    // Null when the cafe does not show figures for each repairer.
+    const byVolunteer = !(await repairerStatsOn()) ? null : await execute(sql`
       SELECT
         u.id,
         u.display_name AS display_name,
@@ -431,12 +433,14 @@ export async function adminLinuxRoutes(app: App): Promise<void> {
       byDistro: counts(byDistro.rows as Array<Record<string, unknown>>),
       byOutcome: counts(byOutcome.rows as Array<Record<string, unknown>>),
       byDeviceType: counts(byDeviceType.rows as Array<Record<string, unknown>>),
-      byVolunteer: (byVolunteer.rows as Array<Record<string, unknown>>).map((r) => ({
-        id: String(r.id),
-        displayName: String(r.display_name),
-        count: Number(r.count ?? 0),
-        installedCount: Number(r.installed ?? 0),
-      })),
+      byVolunteer:
+        byVolunteer &&
+        (byVolunteer.rows as Array<Record<string, unknown>>).map((r) => ({
+          id: String(r.id),
+          displayName: String(r.display_name),
+          count: Number(r.count ?? 0),
+          installedCount: Number(r.installed ?? 0),
+        })),
       bySession: (bySession.rows as Array<Record<string, unknown>>).map((r) => ({
         id: String(r.id),
         name: String(r.name),

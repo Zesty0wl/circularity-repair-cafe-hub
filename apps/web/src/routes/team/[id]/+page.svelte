@@ -15,7 +15,8 @@
     bio: string | null;
     avatarUrl: string | null;
     joinDate: string | null;
-    repairCount: number;
+    /** Null when the cafe does not show figures for each repairer. */
+    repairCount: number | null;
     skills: Skill[];
   }
   interface NextEvent {
@@ -96,7 +97,7 @@
           {#if repairer.joinDate}
             <span class="inline-flex items-center gap-1.5"><Calendar size={14} /> {$t('Joined {date}', { date: joinedDisplay(repairer.joinDate) })}</span>
           {/if}
-          {#if repairer.repairCount > 0}
+          {#if repairer.repairCount}
             <span class="inline-flex items-center gap-1.5">
               <Wrench size={14} />
               {repairer.repairCount === 1

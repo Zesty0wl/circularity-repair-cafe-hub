@@ -93,6 +93,7 @@ export async function adminSettingsRoutes(app: App): Promise<void> {
       askFirstVisitEnabled?: boolean;
       askSatisfactionEnabled?: boolean;
       cardNumbersEnabled?: boolean;
+      repairerStatsEnabled?: boolean;
     };
     const [cafe] = await db.select().from(cafes).limit(1);
     if (!cafe) {
@@ -109,6 +110,7 @@ export async function adminSettingsRoutes(app: App): Promise<void> {
     if (typeof body.askFirstVisitEnabled === 'boolean') update.askFirstVisitEnabled = body.askFirstVisitEnabled;
     if (typeof body.askSatisfactionEnabled === 'boolean') update.askSatisfactionEnabled = body.askSatisfactionEnabled;
     if (typeof body.cardNumbersEnabled === 'boolean') update.cardNumbersEnabled = body.cardNumbersEnabled;
+    if (typeof body.repairerStatsEnabled === 'boolean') update.repairerStatsEnabled = body.repairerStatsEnabled;
     const [updated] = await db.update(cafes).set(update).where(eq(cafes.id, cafe.id)).returning();
     await audit({
       request,

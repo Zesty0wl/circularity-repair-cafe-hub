@@ -38,6 +38,7 @@ import m0013 from './migrations/0013_google_review.js';
 import m0014 from './migrations/0014_cafe_contact_phone.js';
 import m0015 from './migrations/0015_welcome_desk.js';
 import m0016 from './migrations/0016_ifixit_key.js';
+import m0017 from './migrations/0017_repairer_stats.js';
 
 const MIGRATIONS: Array<{ id: string; sql: string }> = [
   { id: '0001_init', sql: m0001 },
@@ -59,6 +60,7 @@ const MIGRATIONS: Array<{ id: string; sql: string }> = [
   { id: '0014_cafe_contact_phone', sql: m0014 },
   { id: '0015_welcome_desk', sql: m0015 },
   { id: '0016_ifixit_key', sql: m0016 },
+  { id: '0017_repairer_stats', sql: m0017 },
 ];
 
 /** Split a migration into statements. Our SQL never puts ";" inside a string. */

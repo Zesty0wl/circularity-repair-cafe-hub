@@ -196,6 +196,8 @@ export const cafes = sqliteTable('cafes', {
   askSatisfactionEnabled: bool('ask_satisfaction_enabled').notNull().default(false),
   /** Give each visitor a numbered card for the session. */
   cardNumbersEnabled: bool('card_numbers_enabled').notNull().default(false),
+  /** Show figures for each repairer. See services/repairerStats.ts. */
+  repairerStatsEnabled: bool('repairer_stats_enabled').notNull().default(true),
   /** Show repair guides from iFixit. Needs a key: see services/ifixitKey.ts. */
   guidesEnabled: bool('guides_enabled').notNull().default(false),
   /** The hub version at which we told the admins that guides need a key. */

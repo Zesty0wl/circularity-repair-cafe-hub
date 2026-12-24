@@ -387,6 +387,7 @@
           askFirstVisitEnabled: cafe.askFirstVisitEnabled === true,
           askSatisfactionEnabled: cafe.askSatisfactionEnabled === true,
           cardNumbersEnabled: cafe.cardNumbersEnabled === true,
+          repairerStatsEnabled: cafe.repairerStatsEnabled !== false,
         },
       });
       // The menu and the public pages read these from the cafe profile.
@@ -1240,6 +1241,17 @@
         </label>
         <p class="text-sm text-slate-600">
           {$t('Some cafes keep a set of numbered cards, from 1 to 50 or fewer. A volunteer hands one to each visitor and uses the number to call them. When this is on, the "Check in a visitor" page asks which card was handed out, and the waiting-room screen shows the card number instead of the repair number. A number is free again once the item is collected, so the same cards can be used all session.')}
+        </p>
+      </section>
+
+      <section class="pt-4 border-t border-slate-200 space-y-2">
+        <h2 class="text-lg font-semibold">{$t('Figures for each repairer')}</h2>
+        <label class="flex items-start gap-3">
+          <input type="checkbox" class="mt-1" bind:checked={cafe.repairerStatsEnabled} />
+          <span>{$t('Show how many repairs each person has done')}</span>
+        </label>
+        <p class="text-sm text-slate-600">
+          {$t('Some people enjoy these figures. For others they can feel like a competition. When this is off, nobody sees totals, success rates or repair times for one person, not even their own. This includes the public team pages. You still see the figures for the whole cafe, and who worked on each repair. Nothing is deleted, so you can turn this on again at any time.')}
         </p>
       </section>
 

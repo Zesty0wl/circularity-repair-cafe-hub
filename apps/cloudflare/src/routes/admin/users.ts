@@ -1,4 +1,5 @@
 import type { App } from '../../lib/router.js';
+import { repairerStatsOn } from '../../services/repairerStats.js';
 import { db, isUniqueViolation } from '../../db/index.js';
 import { repairJobs, users } from '../../db/schema.js';
 import { asc, eq, sql } from 'drizzle-orm';
@@ -29,8 +30,10 @@ async function isSuperAdmin(id: string): Promise<boolean> {
 }
 
 export async function adminUsersRoutes(app: App): Promise<void> {
+  // repairCountCache is null when the cafe does not show figures for each
+  // repairer.
   app.get('/api/admin/users', async () => {
-    return db
+    const rows = await db
       .select({
         id: users.id,
         email: users.email,
@@ -50,6 +53,7 @@ export async function adminUsersRoutes(app: App): Promise<void> {
       })
       .from(users)
       .orderBy(asc(users.displayName));
+    return (await repairerStatsOn()) ? rows : rows.map((row) => ({ ...row, repairCountCache: null }));
   });
 
   app.get('/api/admin/users/:id', async (request, reply) => {
@@ -59,7 +63,8 @@ export async function adminUsersRoutes(app: App): Promise<void> {
       reply.code(404).send({ error: 'User not found', code: 'user/not_found' });
       return;
     }
-    return withoutPassword(user);
+    const rest = withoutPassword(user);
+    return (await repairerStatsOn()) ? rest : { ...rest, repairCountCache: null };
   });
 
   app.post('/api/admin/users', async (request, reply) => {

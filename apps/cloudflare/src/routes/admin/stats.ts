@@ -1,4 +1,5 @@
 import type { App } from '../../lib/router.js';
+import { repairerStatsOn } from '../../services/repairerStats.js';
 import { db, execute } from '../../db/index.js';
 import { cafes } from '../../db/schema.js';
 import { sql } from 'drizzle-orm';
@@ -264,6 +265,18 @@ export async function adminStatsRoutes(app: App): Promise<void> {
     const [cafeRow] = await db.select({ linuxEnabled: cafes.linuxEnabled }).from(cafes).limit(1);
     const linux = cafeRow?.linuxEnabled ? await linuxStatsForEvent(id) : null;
 
+    // Without figures for each repairer, the page still says who helped. The
+    // names are then in alphabetical order, so the order says nothing either.
+    const showFigures = await repairerStatsOn();
+    const repairers = repairersRows.rows.map((r: any) => ({
+      id: r.id,
+      displayName: r.display_name,
+      count: showFigures ? Number(r.count ?? 0) : null,
+      completedCount: showFigures ? Number(r.completed ?? 0) : null,
+      avgDurationMin: showFigures ? Math.round(Number(r.avg_duration_min ?? 0)) : null,
+    }));
+    if (!showFigures) repairers.sort((a, b) => a.displayName.localeCompare(b.displayName));
+
     return {
       event: {
         id: event.id,
@@ -287,13 +300,7 @@ export async function adminStatsRoutes(app: App): Promise<void> {
         totalDurationMin: Math.round(Number(t.total_duration_min ?? 0)),
         environmentalSavingKg: Number(t.savings_kg ?? 0),
       },
-      repairers: repairersRows.rows.map((r: any) => ({
-        id: r.id,
-        displayName: r.display_name,
-        count: Number(r.count ?? 0),
-        completedCount: Number(r.completed ?? 0),
-        avgDurationMin: Math.round(Number(r.avg_duration_min ?? 0)),
-      })),
+      repairers,
       categories: categoriesRows.rows.map((r: any) => ({
         id: r.id ?? null,
         name: r.name ?? 'Uncategorised',
